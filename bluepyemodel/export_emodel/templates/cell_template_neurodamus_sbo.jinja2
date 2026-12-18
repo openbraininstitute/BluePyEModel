@@ -136,8 +136,8 @@ proc indexSections() { local index
 
 func getThreshold() { return 0.0 }
 
-proc load_morphology(/* morphology_dir, morphology_name */) {localobj morph, import, sf, extension, commands, pyobj
-  strdef morph_path, loadstr
+proc load_morphology(/* morphology_dir, morphology_name */) {localobj morph, import, sf, extension, pyobj
+  strdef morph_path
   sprint(morph_path, "%s/%s", $s1, $s2)
   sf = new StringFunctions()
   extension = new String()
@@ -150,7 +150,7 @@ proc load_morphology(/* morphology_dir, morphology_name */) {localobj morph, imp
   if(strcmp(extension.s, "SWC") == 0 ){
     extension.s = "swc"
   }
-  
+
   if( strcmp(extension.s, "asc") == 0 ) {
      morph = new Import3d_Neurolucida3()
      morph.quiet = 1
@@ -166,8 +166,9 @@ proc load_morphology(/* morphology_dir, morphology_name */) {localobj morph, imp
      import = new Import3d_GUI(morph, 0)
      import.instantiate(this)
   } else if( strcmp(extension.s, ".h5") == 0 ) {
-     sprint( loadstr, "morphio_read( %s, \"%s\" )", this, morph_path )
-     execute1( loadstr )
+     nrnpython("from neuron import h as _bpem_h")
+     pyobj = new PythonObject()
+     pyobj._bpem_h.morphio_read(this, morph_path)
      indexSections()
      geom_nsec()
   } else {
