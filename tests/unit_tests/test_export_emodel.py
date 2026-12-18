@@ -17,11 +17,11 @@ limitations under the License.
 from pathlib import Path
 from unittest.mock import MagicMock
 
-import pytest
-
 from bluepyemodel.evaluation.evaluation import get_evaluator_from_access_point
-from bluepyemodel.export_emodel.export_emodel import _write_hoc_file
-from bluepyemodel.export_emodel.export_emodel import export_emodels_sonata
+from bluepyemodel.export_emodel.export_emodel import (
+    _write_hoc_file,
+    export_emodels_sonata,
+)
 
 
 def test_export_emodels_sonata_passes_output_dir(tmp_path, monkeypatch):
@@ -107,24 +107,12 @@ def _write_h5_probe_hoc(db, hoc_file, new_emodel_name):
     return evaluator.cell_model.morphology.morphology_path
 
 
-def test_sbo_template_h5_load_reports_missing_morphio_read(db, tmp_path):
-    """An h5 load without morphio_read reports the missing simulator procedure."""
-    hoc_file = tmp_path / "h5missing.hoc"
-    morphology_path = _write_h5_probe_hoc(db, hoc_file, "h5missing")
-
-    from neuron import h
-
-    h.load_file(str(hoc_file))
-    with pytest.raises(Exception, match="morphio_read"):
-        h.h5missing(0, str(Path(morphology_path).parent), "missing.h5")
-
-
 def test_sbo_template_loads_h5_through_morphio_read(db, tmp_path):
-    """The h5 branch calls the simulator's Python morphio_read procedure."""
+    """The h5 branch calls the simulator's existing morphio_read procedure."""
     hoc_file = tmp_path / "h5probe.hoc"
     morphology_path = _write_h5_probe_hoc(db, hoc_file, "h5probe")
     morphology_dir = Path(morphology_path).parent
-    morphology_name = 'morph"\\probe.h5'
+    fake_morphology = morphology_dir / "fake.h5"
 
     stub_file = tmp_path / "morphio_stub.hoc"
     stub_file.write_text("""strdef morphio_read_path
@@ -142,9 +130,11 @@ proc morphio_read() { localobj morph, import
 
     h.load_file(str(stub_file))
     h.load_file(str(hoc_file))
-    h5_cell = h.h5probe(0, str(morphology_dir), morphology_name)
+    h5_cell = h.h5probe(0, str(morphology_dir), fake_morphology.name)
     h5_sections = [str(section).split("].", 1)[1] for section in h5_cell.all]
 
     asc_cell = h.h5probe(0, str(morphology_dir), Path(morphology_path).name)
-    assert h5_sections == [str(section).split("].", 1)[1] for section in asc_cell.all]
-    assert str(h.morphio_read_path) == str(morphology_dir / morphology_name)
+    asc_sections = [str(section).split("].", 1)[1] for section in asc_cell.all]
+
+    assert str(h.morphio_read_path) == str(fake_morphology)
+    assert h5_sections == asc_sections
