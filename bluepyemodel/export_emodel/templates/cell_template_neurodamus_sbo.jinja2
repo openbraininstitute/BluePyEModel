@@ -137,7 +137,7 @@ proc indexSections() { local index
 func getThreshold() { return 0.0 }
 
 proc load_morphology(/* morphology_dir, morphology_name */) {localobj morph, import, sf, extension, commands, pyobj
-  strdef morph_path
+  strdef morph_path, loadstr
   sprint(morph_path, "%s/%s", $s1, $s2)
   sf = new StringFunctions()
   extension = new String()
@@ -166,18 +166,10 @@ proc load_morphology(/* morphology_dir, morphology_name */) {localobj morph, imp
      import = new Import3d_GUI(morph, 0)
      import.instantiate(this)
   } else if( strcmp(extension.s, ".h5") == 0 ) {
-    if(nrnpython ("from morphio_wrapper import MorphIOWrapper") == 1) {
-        pyobj = new PythonObject()
-        commands = pyobj.MorphIOWrapper(morph_path).morph_as_hoc()
-        for i = 0, pyobj.len(commands) - 1 {
-            execute(commands._[i], this)
-        }
-        indexSections()
-        geom_nsec()
-    } else {
-      printf( ".h5 morphlogy used but cannot load 'morphio_wrapper'." )
-      quit()
-    }
+     sprint( loadstr, "morphio_read( %s, \"%s\" )", this, morph_path )
+     execute1( loadstr )
+     indexSections()
+     geom_nsec()
   } else {
     printf(extension.s)
     printf("Unsupported file format: Morphology file has to end with .asc, .swc or .h5" )

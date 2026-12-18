@@ -90,3 +90,13 @@ def test_export_emodels_sonata_stops_when_no_emodels_selected(monkeypatch):
     export_emodels_sonata(access_point, seeds=[1])
 
     export_model.assert_not_called()
+
+
+def test_sbo_template_loads_h5_through_morphio_read():
+    """The h5 branch must use the simulators' morphio_read, not a bare morphio_wrapper import."""
+    template = (
+        Path(__file__).parents[2]
+        / "bluepyemodel/export_emodel/templates/cell_template_neurodamus_sbo.jinja2"
+    ).read_text()
+    assert "morphio_wrapper" not in template
+    assert 'sprint( loadstr, "morphio_read( %s, \\"%s\\" )", this, morph_path )' in template
