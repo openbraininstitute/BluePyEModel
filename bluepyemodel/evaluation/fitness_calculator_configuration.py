@@ -617,7 +617,9 @@ class FitnessCalculatorConfiguration:
                             location.name,
                             str(error),  # the exception would keep the temporary cell alive
                         )
+                        # with the searches for the threshold current at this site
                         dropped.append(protocol.name)
+                        dropped.extend(f"{name}_{location.name}" for name in PRE_PROTOCOLS)
                     else:
                         unreachable.append(f"{protocol.name} at {location.name} ({error})")
 

@@ -407,9 +407,19 @@ def test_unreachable_validation_protocols_are_dropped(config_dict_bad_recordings
     config = _configure_injection_site(config_dict_bad_recordings, db, 100, **held_out)
     assert len(config.protocols) == 1
 
+    threshold = {
+        "efel_feature_name": "bpo_threshold_current",
+        "recording_name": "soma.v",
+        "mean": 0.1,
+        "std": 0.1,
+    }
+    for site in ("apical100", "apical10000"):
+        config_dict_bad_recordings["efeatures"].append(
+            {**threshold, "protocol_name": f"SearchThresholdCurrent_{site}"}
+        )
     config = _configure_injection_site(config_dict_bad_recordings, db, 10000, **held_out)
     assert config.protocols == []
-    assert config.efeatures == []
+    assert [f.protocol_name for f in config.efeatures] == ["SearchThresholdCurrent_apical100"]
     assert "Ignoring validation protocol Step_150" in caplog.text
 
 
