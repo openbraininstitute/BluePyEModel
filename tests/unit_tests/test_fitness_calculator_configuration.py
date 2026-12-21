@@ -363,6 +363,34 @@ def test_configure_morphology_dependent_locations_cleans_up_on_error(
     assert len(list(simulator.neuron.h.allsec())) == 0
 
 
+@pytest.mark.parametrize("validation", [False, True])
+def test_unreachable_injection_sites_are_rejected(config_dict_bad_recordings, db, validation):
+    """A protocol cannot run when its current is injected outside of the cell."""
+    cell_model = model.create_cell_model(
+        name=db.emodel_metadata.emodel,
+        model_configuration=db.get_model_configuration(),
+        morph_modifiers=None,
+    )
+    simulator = get_simulator(stochasticity=False, cell_model=cell_model)
+
+    def configure(distance):
+        config = FitnessCalculatorConfiguration(**config_dict_bad_recordings)
+        config.protocols[0].validation = validation
+        config.protocols[0].stimuli[0]["location"] = {
+            "type": "somadistanceapic",
+            "somadistance": distance,
+            "name": f"apical{distance}",
+            "seclist_name": "apical",
+            "variable": "v",
+        }
+        config.configure_morphology_dependent_locations(cell_model, simulator)
+
+    configure(100)
+    with pytest.raises(ValueError, match="Step_150 at apical10000 .*10000 distance from soma"):
+        configure(10000)
+    assert len(list(simulator.neuron.h.allsec())) == 0
+
+
 def test_empty_configuration_and_stochasticity_modes():
     configuration = FitnessCalculatorConfiguration(stochasticity=["Step_150"])
 

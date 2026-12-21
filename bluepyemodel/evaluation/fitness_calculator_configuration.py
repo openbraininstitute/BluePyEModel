@@ -594,9 +594,31 @@ class FitnessCalculatorConfiguration:
             if cell.icell is not None:
                 cell.destroy(sim=simulator)
 
+    def _check_stimuli_locations(self, cell, simulator):
+        """Reject the protocols that inject current where the morphology has no compartment.
+
+        Validation protocols are checked too: they are only simulated after the optimisation.
+        """
+
+        unreachable = []
+        for protocol in self.protocols:
+            for stimulus in protocol.stimuli:
+                location = define_location(stimulus.get("location"))
+                try:
+                    location.instantiate(sim=simulator, icell=cell.icell)
+                except EPhysLocInstantiateException as error:
+                    unreachable.append(f"{protocol.name} at {location.name} ({error})")
+
+        if unreachable:
+            raise ValueError(
+                "The morphology does not reach the current injection site of these protocols: "
+                f"{'; '.join(unreachable)}. Remove these protocols from the targets, or use a "
+                "morphology that reaches these sites."
+            )
+
     def _configure_locations_on_cell(self, cell, simulator):
         """Set the morphology-dependent recordings using an instantiated cell."""
-        # TODO: THE SAME FOR STIMULI
+        self._check_stimuli_locations(cell, simulator)
 
         skipped_recordings = []
         for i, protocol in enumerate(self.protocols):
