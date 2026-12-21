@@ -370,7 +370,11 @@ def test_build_params_definition_rejects_distribution_and_morphology_errors():
         mechanism_regions={},
         distribution_parameters={},
         base_parameters={
-            SectionListName.apical: {"cm": ParameterSelection(value=OptimizationValue(value=1.0))}
+            SectionListName.apical: {
+                "cm": ParameterSelection(
+                    value=OptimizationValue(mode=OptimizationValueMode.bounds, bounds=(1.0, 2.0))
+                )
+            }
         },
     )
     with pytest.raises(ValueError, match="no source sections"):
@@ -383,7 +387,7 @@ def test_build_params_definition_rejects_distribution_and_morphology_errors():
         )
 
 
-def test_build_params_definition_drops_missing_region_without_parameters(caplog):
+def test_build_params_definition_drops_missing_region_with_nothing_fitted(caplog):
     """An interneuron has no apical dendrite, but its config may keep an empty region."""
     reference = IonChannelModelRef(id_str="icm-1")
     normalized = {
@@ -398,7 +402,10 @@ def test_build_params_definition_drops_missing_region_without_parameters(caplog)
         base_parameters={
             SectionListName.alldend: {
                 "ek": ParameterSelection(value=OptimizationValue(value=-90.0))
-            }
+            },
+            # default of obi-one, for every cell type
+            SectionListName.apical: {"cm": ParameterSelection(value=OptimizationValue(value=2.0))},
+            SectionListName.basal: {"cm": ParameterSelection(value=OptimizationValue(value=2.0))},
         },
         distribution_parameters={},
     )
@@ -415,6 +422,8 @@ def test_build_params_definition_drops_missing_region_without_parameters(caplog)
 
     assert params["mechanisms"] == {"basal": {"mech": ["SK"]}}
     assert params["parameters"]["alldend"] == [{"name": "ek", "val": -90.0}]
+    assert params["parameters"]["basal"] == [{"name": "cm", "val": 2.0}]
+    assert "apical" not in params["parameters"]
     assert "Ignoring regions ['apical']" in caplog.text
 
 
@@ -426,6 +435,30 @@ def test_build_params_definition_rejects_missing_region_with_parameters():
         build_params_definition(
             _params_input(selection, {}),
             normalized,
+            morphology_capabilities=MorphologyCapabilities(
+                available_physical_sections=(PhysicalSectionListName.somatic,),
+            ),
+        )
+
+
+@pytest.mark.parametrize(
+    "parameter",
+    [
+        ParameterSelection(
+            value=OptimizationValue(mode=OptimizationValueMode.bounds, bounds=(1.0, 2.0))
+        ),
+        ParameterSelection(value=OptimizationValue(value=2.0), distribution="decay"),
+    ],
+)
+def test_build_params_definition_rejects_missing_region_with_fitted_base_parameter(parameter):
+    selection = _selection(
+        mechanism_regions={},
+        base_parameters={SectionListName.apical: {"cm": parameter}},
+    )
+    with pytest.raises(ValueError, match="no source sections"):
+        build_params_definition(
+            _params_input(selection),
+            {},
             morphology_capabilities=MorphologyCapabilities(
                 available_physical_sections=(PhysicalSectionListName.somatic,),
             ),

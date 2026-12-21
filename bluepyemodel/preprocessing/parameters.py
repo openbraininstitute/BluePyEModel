@@ -559,33 +559,48 @@ def _drop_unused_missing_regions(
     selection: ParametersSelection,
     capabilities: MorphologyCapabilities,
 ) -> ParametersSelection:
-    """Drop the regions the morphology lacks when none of their mechanisms has a parameter.
+    """Drop the regions the morphology lacks when nothing is fitted there.
 
-    Such a region has no effect, e.g. a mechanism left in ``apical`` without parameters
-    for an interneuron. Regions with parameters are kept, and rejected by the validation.
+    Such a region has no effect, e.g. the default ``cm`` or a mechanism without parameters
+    left in ``apical`` for an interneuron. Regions with mechanism parameters, optimised
+    base parameters or distributions are kept, and rejected by the validation.
     """
     if not capabilities.available_physical_sections:
         return selection
     available = set(capabilities.available_physical_sections) | {PhysicalSectionListName.myelinated}
+
+    def is_fitted(location):
+        return any(
+            assignment.parameters for assignment in selection.mechanism_regions.get(location, ())
+        ) or any(
+            parameter.value.mode != OptimizationValueMode.fixed
+            or parameter.distribution != StandardDistanceDependentDistributionName.uniform
+            for parameter in selection.base_parameters.get(location, {}).values()
+        )
+
     unused = [
         location
-        for location, assignments in selection.mechanism_regions.items()
+        for location in set(selection.base_parameters) | set(selection.mechanism_regions)
         if not DEFAULT_SECTION_LIST_CATALOG.definition(location).is_composite
         and not set(DEFAULT_SECTION_LIST_CATALOG.expand(location)) <= available
-        and not any(assignment.parameters for assignment in assignments)
+        and not is_fitted(location)
     ]
     if not unused:
         return selection
     L.warning(
-        "Ignoring regions %s: the morphology has no such sections and no parameter is set there.",
+        "Ignoring regions %s: the morphology has no such sections and nothing is fitted there.",
         _sorted_names(unused),
     )
-    regions = {
-        location: assignments
-        for location, assignments in selection.mechanism_regions.items()
-        if location not in unused
-    }
-    return selection.model_copy(update={"mechanism_regions": regions})
+    return selection.model_copy(
+        update={
+            field: {
+                location: value
+                for location, value in getattr(selection, field).items()
+                if location not in unused
+            }
+            for field in ("base_parameters", "mechanism_regions")
+        }
+    )
 
 
 def _validate_morphology_capabilities(
