@@ -14,6 +14,8 @@ See the License for the specific language governing permissions and
 limitations under the License.
 """
 
+from types import SimpleNamespace
+
 import pytest
 
 from bluepyemodel.evaluation.evaluator import get_simulator
@@ -363,32 +365,66 @@ def test_configure_morphology_dependent_locations_cleans_up_on_error(
     assert len(list(simulator.neuron.h.allsec())) == 0
 
 
-@pytest.mark.parametrize("validation", [False, True])
-def test_unreachable_injection_sites_are_rejected(config_dict_bad_recordings, db, validation):
-    """A protocol cannot run when its current is injected outside of the cell."""
+def _configure_injection_site(config_dict, db, distance, **kwargs):
+    """Resolve the locations of a config whose protocol injects current in the apical dendrite."""
     cell_model = model.create_cell_model(
         name=db.emodel_metadata.emodel,
         model_configuration=db.get_model_configuration(),
         morph_modifiers=None,
     )
     simulator = get_simulator(stochasticity=False, cell_model=cell_model)
-
-    def configure(distance):
-        config = FitnessCalculatorConfiguration(**config_dict_bad_recordings)
-        config.protocols[0].validation = validation
-        config.protocols[0].stimuli[0]["location"] = {
-            "type": "somadistanceapic",
-            "somadistance": distance,
-            "name": f"apical{distance}",
-            "seclist_name": "apical",
-            "variable": "v",
-        }
+    config = FitnessCalculatorConfiguration(**config_dict, **kwargs)
+    config.protocols[0].validation = bool(kwargs)
+    config.protocols[0].stimuli[0]["location"] = {
+        "type": "somadistanceapic",
+        "somadistance": distance,
+        "name": f"apical{distance}",
+        "seclist_name": "apical",
+        "variable": "v",
+    }
+    n_sections = len(list(simulator.neuron.h.allsec()))
+    try:
         config.configure_morphology_dependent_locations(cell_model, simulator)
+    finally:
+        # the temporary cell must not stay in NEURON
+        assert len(list(simulator.neuron.h.allsec())) == n_sections
+    return config
 
-    configure(100)
+
+def test_unreachable_injection_sites_are_rejected(config_dict_bad_recordings, db):
+    """A protocol cannot run when its current is injected outside of the cell."""
+    config = _configure_injection_site(config_dict_bad_recordings, db, 100)
+    assert len(config.protocols) == 1
     with pytest.raises(ValueError, match="Step_150 at apical10000 .*10000 distance from soma"):
-        configure(10000)
-    assert len(list(simulator.neuron.h.allsec())) == 0
+        _configure_injection_site(config_dict_bad_recordings, db, 10000)
+
+
+def test_unreachable_validation_protocols_are_dropped(config_dict_bad_recordings, db, caplog):
+    """A validation protocol that cannot run does not prevent the optimisation."""
+    held_out = {"validation_protocols": ["Step_150", "Step[150,200]_150"]}
+    names = [f["protocol_name"] for f in config_dict_bad_recordings["efeatures"]]
+    assert set(names) == {"Step_150"}
+    config = _configure_injection_site(config_dict_bad_recordings, db, 100, **held_out)
+    assert len(config.protocols) == 1
+
+    config = _configure_injection_site(config_dict_bad_recordings, db, 10000, **held_out)
+    assert config.protocols == []
+    assert config.efeatures == []
+    assert "Ignoring validation protocol Step_150" in caplog.text
+
+
+def test_dropping_a_protocol_drops_the_validation_efeatures_that_combine_it():
+    fit = "LocalInjectionIDrestapic[055,340]_100"
+    other = "LocalInjectionIDrestapic[055,080]_100"
+    config = FitnessCalculatorConfiguration(
+        validation_protocols=["LocalInjectionIDrestapic340_100", fit, other]
+    )
+    config.efeatures = [
+        SimpleNamespace(protocol_name=name)
+        for name in ("IDrest_100", "LocalInjectionIDrestapic340_100", fit, other)
+    ]
+    config._drop_validation_protocols(["LocalInjectionIDrestapic340_100"])
+    assert [f.protocol_name for f in config.efeatures] == ["IDrest_100", other]
 
 
 def test_empty_configuration_and_stochasticity_modes():
