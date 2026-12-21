@@ -383,6 +383,55 @@ def test_build_params_definition_rejects_distribution_and_morphology_errors():
         )
 
 
+def test_build_params_definition_drops_missing_region_without_parameters(caplog):
+    """An interneuron has no apical dendrite, but its config may keep an empty region."""
+    reference = IonChannelModelRef(id_str="icm-1")
+    normalized = {
+        "icm-1": normalize_ion_channel_model(_entity(suffix="SK", useion=[{"ion_name": "k"}]))
+    }
+    without_parameters = (MechanismRegionSelection(ion_channel_model=reference),)
+    selection = _selection(
+        mechanism_regions={
+            SectionListName.apical: without_parameters,
+            SectionListName.basal: without_parameters,
+        },
+        base_parameters={
+            SectionListName.alldend: {
+                "ek": ParameterSelection(value=OptimizationValue(value=-90.0))
+            }
+        },
+        distribution_parameters={},
+    )
+    params = build_params_definition(
+        _params_input(selection, {}),
+        normalized,
+        morphology_capabilities=MorphologyCapabilities(
+            available_physical_sections=(
+                PhysicalSectionListName.somatic,
+                PhysicalSectionListName.basal,
+            ),
+        ),
+    )
+
+    assert params["mechanisms"] == {"basal": {"mech": ["SK"]}}
+    assert params["parameters"]["alldend"] == [{"name": "ek", "val": -90.0}]
+    assert "Ignoring regions ['apical']" in caplog.text
+
+
+def test_build_params_definition_rejects_missing_region_with_parameters():
+    normalized = {"icm-1": normalize_ion_channel_model(_entity())}
+    selection = _selection(base_parameters={}, distribution_parameters={})
+    assert selection.mechanism_regions[SectionListName.apical][0].parameters
+    with pytest.raises(ValueError, match="no source sections"):
+        build_params_definition(
+            _params_input(selection, {}),
+            normalized,
+            morphology_capabilities=MorphologyCapabilities(
+                available_physical_sections=(PhysicalSectionListName.somatic,),
+            ),
+        )
+
+
 def test_build_params_definition_accepts_composite_alias_with_partial_morphology():
     selection = _selection(
         mechanism_regions={},

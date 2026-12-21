@@ -555,6 +555,39 @@ def _validate_physical_section_availability(
             raise ValueError(msg)
 
 
+def _drop_unused_missing_regions(
+    selection: ParametersSelection,
+    capabilities: MorphologyCapabilities,
+) -> ParametersSelection:
+    """Drop the regions the morphology lacks when none of their mechanisms has a parameter.
+
+    Such a region has no effect, e.g. a mechanism left in ``apical`` without parameters
+    for an interneuron. Regions with parameters are kept, and rejected by the validation.
+    """
+    if not capabilities.available_physical_sections:
+        return selection
+    available = set(capabilities.available_physical_sections) | {PhysicalSectionListName.myelinated}
+    unused = [
+        location
+        for location, assignments in selection.mechanism_regions.items()
+        if not DEFAULT_SECTION_LIST_CATALOG.definition(location).is_composite
+        and not set(DEFAULT_SECTION_LIST_CATALOG.expand(location)) <= available
+        and not any(assignment.parameters for assignment in assignments)
+    ]
+    if not unused:
+        return selection
+    L.warning(
+        "Ignoring regions %s: the morphology has no such sections and no parameter is set there.",
+        _sorted_names(unused),
+    )
+    regions = {
+        location: assignments
+        for location, assignments in selection.mechanism_regions.items()
+        if location not in unused
+    }
+    return selection.model_copy(update={"mechanism_regions": regions})
+
+
 def _validate_morphology_capabilities(
     selection: ParametersSelection,
     capabilities: MorphologyCapabilities | None,
@@ -629,8 +662,12 @@ def build_params_definition(
     fallbacks = DEFAULT_BOUNDS_FALLBACKS if bounds_fallbacks is None else bounds_fallbacks
     for fallback_name, fallback_bounds in fallbacks.items():
         _validate_bounds(fallback_name, fallback_bounds)
-    _validate_morphology_capabilities(selection, morphology_capabilities)
+    # From the full selection: a reversal potential on a composite location such as
+    # ``alldend`` must not be lost because a missing region is dropped below.
     active_ions_by_section = _assigned_ion_names_by_section(selection, normalized_models)
+    if isinstance(morphology_capabilities, MorphologyCapabilities):
+        selection = _drop_unused_missing_regions(selection, morphology_capabilities)
+    _validate_morphology_capabilities(selection, morphology_capabilities)
     used_distributions = {StandardDistanceDependentDistributionName.uniform}
     used_distributions.update(
         parameter.distribution
