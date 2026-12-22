@@ -79,10 +79,9 @@ class NeuronModelConfiguration:
                 format returned by the method as_dict of the morphology class.
             available_mechanisms (list of MechanismConfiguration): list of the names (
                 and optionally versions) of the available mechanisms in the ``./mechanisms``
-                directory for the local access point or on Nexus for the Nexus access point.
+                directory.
             available_morphologies (list of str): list of the names of the available morphology in
-                the ``./morphology`` directory for the local access point or on Nexus for the
-                Nexus access point.
+                the morphology directory.
             morph_modifiers (list of str or list of list):
                 If str, name of the morph modifier to use from bluepyemodel.evaluation.modifiers.
                 If List of morphology modifiers. Each modifier is defined by a list
@@ -438,7 +437,7 @@ class NeuronModelConfiguration:
             raise ValueError(
                 f"You are trying to add mechanism {mechanism_name} (version {version}) "
                 f"(with temperature {temperature} C) (ljp_corrected is {ljp_corrected}) "
-                "but it is not available on Nexus or local."
+                "but it is not available in the mechanisms directory."
             )
 
         for loc in locations:
