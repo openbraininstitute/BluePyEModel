@@ -14,7 +14,10 @@ See the License for the specific language governing permissions and
 limitations under the License.
 """
 
+import multiprocessing
 import os
+import pickle
+from concurrent.futures import ProcessPoolExecutor
 
 import pytest
 
@@ -26,6 +29,7 @@ from bluepyemodel.tools.mechanisms import delete_compiled_mechanisms
 from bluepyemodel.tools.mechanisms import discriminate_by_temp
 from bluepyemodel.tools.mechanisms import get_mechanism_currents
 from bluepyemodel.tools.mechanisms import get_mechanism_name
+from bluepyemodel.tools.utils import FunctionFromFile
 from bluepyemodel.tools.utils import are_same_protocol
 from bluepyemodel.tools.utils import format_protocol_name_to_list
 from bluepyemodel.tools.utils import get_curr_name
@@ -369,3 +373,35 @@ def test_discriminate_by_temp_returns_all_when_none_match_any_temperature():
     result = discriminate_by_temp(resources, [34, 37])
 
     assert result == resources
+
+
+def test_function_from_file(tmp_path):
+    module_path = tmp_path / "custom_functions.py"
+    module_path.write_text("def double(x):\n    return 2 * x\n")
+
+    assert FunctionFromFile(module_path, "double")(21) == 42
+    assert FunctionFromFile(str(module_path), "double")(1) == 2
+
+    with pytest.raises(AttributeError):
+        FunctionFromFile(module_path, "missing")
+    with pytest.raises(FileNotFoundError):
+        FunctionFromFile(tmp_path / "missing.py", "double")
+
+    # no loader exists for a file without a Python suffix
+    not_python = tmp_path / "custom_functions.txt"
+    not_python.write_text("def double(x):\n    return 2 * x\n")
+    with pytest.raises(ImportError, match="Cannot import"):
+        FunctionFromFile(not_python, "double")
+
+
+def test_function_from_file_in_parallel_workers(tmp_path):
+    """Spawned workers cannot import the file by name, so it has to be loaded from its path."""
+    module_path = tmp_path / "function_for_workers.py"
+    module_path.write_text("def double(x):\n    return 2 * x\n")
+    function = FunctionFromFile(module_path, "double")
+
+    assert pickle.loads(pickle.dumps(function))(4) == 8
+    # unlike Pool, the executor raises an error instead of hanging if a worker dies
+    context = multiprocessing.get_context("spawn")
+    with ProcessPoolExecutor(max_workers=1, mp_context=context) as executor:
+        assert list(executor.map(function, [1, 2])) == [2, 4]
