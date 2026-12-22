@@ -460,7 +460,7 @@ class LocalAccessPoint(DataAccessPoint):
         """Get the configuration of the model, including parameters, mechanisms and distributions
 
         Args:
-            skip_get_available_morph (bool): only used in nexus access point.
+            skip_get_available_morph (bool): not used by the local access point.
         """
 
         configuration = NeuronModelConfiguration(

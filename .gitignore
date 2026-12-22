@@ -16,7 +16,6 @@ software/
 SOURCES.txt
 *.svg
 *.DS_Store
-nexus_temp/
 .tmp/
 figures/
 

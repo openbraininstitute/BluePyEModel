@@ -75,7 +75,6 @@ def test_get_available_traces_and_unimplemented_hooks():
     assert access_point.store_targets_configuration() is None
     assert access_point.get_targets_configuration() is None
     assert access_point.store_model_configuration() is None
-    assert access_point.update_emodel_images(seed=1) is None
 
 
 def test_get_ion_currents_concentrations_without_mechanisms():

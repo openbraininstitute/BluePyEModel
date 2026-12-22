@@ -45,7 +45,7 @@ class MorphologyConfiguration:
             secarray_names (list): Optional. Names of the sections (e.g: ['soma', ...]).
             section_index (list): Optional. Index to a specific section, used for
                 non-somatic recordings.
-            id (str): Optional. Nexus ID of the morphology.
+            id (str): Optional. ID of the morphology.
         """
 
         self.path = None

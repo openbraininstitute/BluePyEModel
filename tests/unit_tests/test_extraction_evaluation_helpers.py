@@ -57,7 +57,6 @@ def test_targets_configuration_validates_available_content():
     assert configuration.protocols_rheobase == ["IDRest"]
     assert configuration.is_configuration_valid is True
     assert configuration.protocols_rheobase_BPE == ["IDRest"]
-    assert configuration.get_related_nexus_ids() == {"uses": []}
 
 
 def test_targets_configuration_rejects_unavailable_target():

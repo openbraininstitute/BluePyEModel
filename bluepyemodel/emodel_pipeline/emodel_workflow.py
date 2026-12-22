@@ -37,8 +37,8 @@ class EModelWorkflow:
         """Init
 
         Args:
-            targets_configuration (str): TargetsConfiguration nexus id
-            pipeline_settings (str): EModelPipelineSettings nexus id
+            targets_configuration (str): TargetsConfiguration id
+            pipeline_settings (str): EModelPipelineSettings id
             emodel_configuration (str): NeuronModelConfiguration id
             fitness_configuration_id (str): FitnessCalculatorConfiguration id
             emodels (list): list of EModel ids
@@ -69,39 +69,6 @@ class EModelWorkflow:
         )
         if self.fitness_configuration_id:
             ids += tuple([self.fitness_configuration_id])
-
-        return ids
-
-    def get_related_nexus_ids(self):
-        emodels_ids = [{"id": id_, "type": "EModel"} for id_ in self.emodels]
-        emodel_scripts_ids = [{"id": id_, "type": "EModelScript"} for id_ in self.emodel_scripts_id]
-        generates = emodels_ids + emodel_scripts_ids
-        if self.fitness_configuration_id:
-            generates.append(
-                {
-                    "id": self.fitness_configuration_id,
-                    "type": "FitnessCalculatorConfiguration",
-                }
-            )
-
-        has_part = []
-        if self.targets_configuration_id:
-            has_part.append(
-                {
-                    "id": self.targets_configuration_id,
-                    "type": "ExtractionTargetsConfiguration",
-                }
-            )
-        if self.pipeline_settings_id:
-            has_part.append({"id": self.pipeline_settings_id, "type": "EModelPipelineSettings"})
-        if self.emodel_configuration_id:
-            has_part.append({"id": self.emodel_configuration_id, "type": "EModelConfiguration"})
-
-        ids = {}
-        if generates:
-            ids["generates"] = generates
-        if has_part:
-            ids["hasPart"] = has_part
 
         return ids
 

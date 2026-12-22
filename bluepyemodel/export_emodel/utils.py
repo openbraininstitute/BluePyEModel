@@ -18,7 +18,6 @@ limitations under the License.
 
 import logging
 import pathlib
-import shutil
 
 logger = logging.getLogger(__name__)
 
@@ -69,30 +68,6 @@ def get_hoc_file_path(output_path):
     """Get the hoc file path."""
     output_path = pathlib.Path(output_path)
     return str(output_path / "model.hoc")
-
-
-def copy_hocs_to_new_output_path(emodel, output_base_dir):
-    """Copy the hocs from the local output path to the new nexus output path."""
-    old_output_path = get_output_path(
-        emodel,
-        output_dir=None,
-        output_base_dir=output_base_dir,
-        use_allen_notation=False,
-        create_dir=False,
-    )
-    output_path_allen = get_output_path(
-        emodel,
-        output_dir=None,
-        output_base_dir=output_base_dir,
-        use_allen_notation=True,
-        create_dir=False,
-    )
-
-    if (
-        not pathlib.Path(get_hoc_file_path(output_path_allen)).is_file()
-        and pathlib.Path(get_hoc_file_path(old_output_path)).is_file()
-    ):
-        shutil.copytree(old_output_path, output_path_allen)
 
 
 def select_emodels(

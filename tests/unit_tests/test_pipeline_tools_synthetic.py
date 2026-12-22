@@ -29,7 +29,7 @@ def test_emodel_workflow_ids_and_state():
     assert workflow.as_dict()["state"] == "not launched"
 
 
-def test_emodel_workflow_related_nexus_ids_full():
+def test_emodel_workflow_configuration_ids():
     workflow = EModelWorkflow(
         "targets",
         "settings",
@@ -46,37 +46,12 @@ def test_emodel_workflow_related_nexus_ids_full():
         "configuration",
         "fitness",
     )
-    ids = workflow.get_related_nexus_ids()
-
-    assert ids["generates"] == [
-        {"id": "emodel-1", "type": "EModel"},
-        {"id": "script-1", "type": "EModelScript"},
-        {"id": "fitness", "type": "FitnessCalculatorConfiguration"},
-    ]
-    assert ids["hasPart"] == [
-        {"id": "targets", "type": "ExtractionTargetsConfiguration"},
-        {"id": "settings", "type": "EModelPipelineSettings"},
-        {"id": "configuration", "type": "EModelConfiguration"},
-    ]
 
 
-def test_emodel_workflow_related_nexus_ids_empty():
-    workflow = EModelWorkflow(None, None, None)
-
-    assert workflow.get_related_nexus_ids() == {}
-
-
-def test_memodel_related_ids_and_dict():
+def test_memodel_as_dict():
     memodel = MEModel(
         seed=4, emodel_id="emodel-1", morphology_id="morph-1", validated=True
     )
-
-    assert memodel.get_related_nexus_ids() == {
-        "hasPart": [
-            {"id": "emodel-1", "type": "EModel"},
-            {"id": "morph-1", "type": "NeuronMorphology"},
-        ]
-    }
 
     memodel.build_pdf_dependencies = lambda seed: ["figure.pdf"]
     as_dict = memodel.as_dict()
@@ -84,10 +59,6 @@ def test_memodel_related_ids_and_dict():
     assert as_dict["seed"] == 4
     assert as_dict["validated"] is True
     assert as_dict["status"] == "initialized"
-
-
-def test_memodel_related_ids_without_resources():
-    assert MEModel().get_related_nexus_ids() == {"hasPart": []}
 
 
 def test_sanitize_gitignore_appends_missing_entries(tmp_path, monkeypatch):

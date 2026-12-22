@@ -55,7 +55,7 @@ class OptimisationState(Enum):
 
 class DataAccessPoint:
     """Abstract data access point class. This class is not meant to be used directly.
-    Instead, it is used through the classes LocalAccessPoint and NexusAccessPoint.
+    Instead, it is used through the class LocalAccessPoint.
     """
 
     def __init__(
@@ -151,7 +151,7 @@ class DataAccessPoint:
         return features
 
     def get_available_traces(self, filter_species=False, filter_brain_region=False):
-        """Get the list of available Traces for the current species from Nexus"""
+        """Get the list of available Traces for the current species"""
         return None
 
     def get_distributions(self):
@@ -215,9 +215,6 @@ class DataAccessPoint:
         description=None,
     ):
         """Store hoc file produced by export_sonata"""
-
-    def update_emodel_images(self, seed, keep_old_images=False):
-        """Update an EModel resource with local emodel plots if access_point is nexus."""
 
     def optimisation_state(self, seed=None, continue_opt=False):
         """Return the state of the optimisation.

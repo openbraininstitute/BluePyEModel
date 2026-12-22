@@ -79,10 +79,9 @@ class NeuronModelConfiguration:
                 format returned by the method as_dict of the morphology class.
             available_mechanisms (list of MechanismConfiguration): list of the names (
                 and optionally versions) of the available mechanisms in the ``./mechanisms``
-                directory for the local access point or on Nexus for the Nexus access point.
+                directory.
             available_morphologies (list of str): list of the names of the available morphology in
-                the ``./morphology`` directory for the local access point or on Nexus for the
-                Nexus access point.
+                the morphology directory.
             morph_modifiers (list of str or list of list):
                 If str, name of the morph modifier to use from bluepyemodel.evaluation.modifiers.
                 If List of morphology modifiers. Each modifier is defined by a list
@@ -107,16 +106,8 @@ class NeuronModelConfiguration:
                 If ``["bluepyopt_replace_axon"]``, the replace_axon function from
                 bluepyopt.ephys.morphologies.NrnFileMorphology will be used
                 and no other morph modifiers will be used.
-            extra_mech_ids (list of 2-d tuples): extra nexus ids and types to add to
-                related nexus ids. Must have shape:
-
-                    .. code-block::
-
-                        extra_mech_ids = [
-                            ("id1", "type1"),
-                            ("id2", "type2"),
-                            ...
-                        ]
+            extra_mech_ids (list of 2-d tuples): not used since BluePyEModel 2.0. It was
+                used by the Nexus access point.
         """
 
         if isinstance(parameters, dict):
@@ -427,7 +418,7 @@ class NeuronModelConfiguration:
             ljp_corrected (bool): whether the mechanims is ljp corrected
             auto_parameter (bool): if True, will automatically add the parameters of the mechanism
             if they are known.
-            id (str): Nexus ID of the mechanism.
+            id (str): ID of the mechanism.
         """
 
         locations = self._format_locations(locations)
@@ -438,7 +429,7 @@ class NeuronModelConfiguration:
             raise ValueError(
                 f"You are trying to add mechanism {mechanism_name} (version {version}) "
                 f"(with temperature {temperature} C) (ljp_corrected is {ljp_corrected}) "
-                "but it is not available on Nexus or local."
+                "but it is not available in the mechanisms directory."
             )
 
         for loc in locations:
@@ -603,25 +594,6 @@ class NeuronModelConfiguration:
         else:
             self.mechanisms = [m for m in self.mechanisms if m.name != mechanism_name]
             self.parameters = [p for p in self.parameters if p.mechanism != mechanism_name]
-
-    def get_related_nexus_ids(self):
-        uses = []
-        mechs_ids = set()
-        if self.morphology.id:
-            uses.append({"id": self.morphology.id, "type": "NeuronMorphology"})
-
-        for m in self.mechanisms:
-            if m.id and m.id not in mechs_ids:
-                uses.append({"id": m.id, "type": "SubCellularModelScript"})
-                mechs_ids.add(m.id)
-
-        if self.extra_mech_ids is not None:
-            for mech_id, mech_type in self.extra_mech_ids:
-                if mech_id not in mechs_ids:
-                    uses.append({"id": mech_id, "type": mech_type})
-                    mechs_ids.add(mech_id)
-
-        return {"uses": uses}
 
     def as_dict(self):
         """Returns the configuration as dict of parameters, mechanisms and

@@ -314,21 +314,19 @@ def get_evaluator_from_access_point(
     start_from_emodel = access_point.pipeline_settings.start_from_emodel
 
     if start_from_emodel is not None:
-        access_point_type = "local" if isinstance(access_point, LocalAccessPoint) else "nexus"
+        if not isinstance(access_point, LocalAccessPoint):
+            raise NotImplementedError(
+                "start_from_emodel is only implemented for the local access point"
+            )
 
         seed = start_from_emodel.pop("seed", None)
 
-        if access_point_type == "local":
-            kwargs = {
-                "emodel_dir": access_point.emodel_dir,
-                "final_path": access_point.final_path,
-                "recipes_path": access_point.recipes_path,
-            }
-        else:
-            raise NotImplementedError("start_from_emodel not implemented for Nexus access point")
-
         starting_access_point = get_access_point(
-            access_point=access_point_type, **start_from_emodel, **kwargs
+            access_point="local",
+            emodel_dir=access_point.emodel_dir,
+            final_path=access_point.final_path,
+            recipes_path=access_point.recipes_path,
+            **start_from_emodel,
         )
 
         emodels = starting_access_point.get_emodels()

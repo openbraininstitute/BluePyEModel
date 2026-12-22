@@ -90,7 +90,7 @@ pprint(mechanisms)
 pprint(distributions)
 pprint(nexus_keys)
 
-# === Retrieve all mechanisms available in Nexus
+# === Retrieve all mechanisms
 mechs = icselector.get_mechanisms(selected_only=True)
 pprint(mechs)
 

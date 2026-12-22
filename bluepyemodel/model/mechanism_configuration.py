@@ -51,7 +51,7 @@ class MechanismConfiguration:
              nonspecific_currents (list): list of non-specific currents
              ionic_concentrations (list): list of the ionic concentration linked to the ion current
                 If None, will be deduced from the ions list.
-             id (str): Optional. Nexus ID of the mechanism.
+             id (str): Optional. ID of the mechanism.
         """
 
         self.name = name

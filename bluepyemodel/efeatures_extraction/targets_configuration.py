@@ -187,7 +187,7 @@ class TargetsConfiguration:
             for f in files:
                 tmp_trace = TraceFile(**f)
                 if not self.is_trace_available(tmp_trace):
-                    raise ValueError(f"File named {tmp_trace.cell_name} is not present on Nexus")
+                    raise ValueError(f"File named {tmp_trace.cell_name} is not available")
                 self.files.append(tmp_trace)
 
         self.targets = []
@@ -373,16 +373,6 @@ class TargetsConfiguration:
             raise ValueError(
                 error_message.format("ohmic_input_resistance_vb_ssse", name_Rin_protocol)
             )
-
-    def get_related_nexus_ids(self):
-        uses = []
-        for f in self.files:
-            if f.id:
-                f_dict = {"id": f.id, "type": "Trace"}
-                if f_dict not in uses:
-                    uses.append(f_dict)
-
-        return {"uses": uses}
 
     def as_dict(self):
         return {

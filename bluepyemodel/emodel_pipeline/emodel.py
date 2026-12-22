@@ -136,7 +136,7 @@ class EModel(EModelMixin):
                 did it pass it successfully (None: no validation, True: passed, False: didn't pass)
             seed (int): seed used during optimisation for this emodel.
             emodel_metadata (EModelMetadata): metadata of the model (emodel name, etype, ttype, ...)
-            workflow_id (str): EModelWorkflow id on nexus.
+            workflow_id (str): EModelWorkflow id.
             nexus_images (list): list of pdfs associated to the emodel.
                 Not used, retained for legacy purposes only.
             threshold_data (dict): contains rmp, Rin, holding current and threshold current values
@@ -187,20 +187,6 @@ class EModel(EModelMixin):
         search_pdfs.copy_emodel_pdf_dependencies_to_new_path(
             self.emodel_metadata, self.emodel_metadata, False, True, seed, overwrite=overwrite
         )
-
-    def get_related_nexus_ids(self):
-        return {
-            "generation": {
-                "type": "Generation",
-                "activity": {
-                    "type": "Activity",
-                    "followedWorkflow": {
-                        "type": "EModelWorkflow",
-                        "id": self.workflow_id,
-                    },
-                },
-            }
-        }
 
     def as_dict(self):
         scores_validation_resource = format_dict_for_resource(self.scores_validation)

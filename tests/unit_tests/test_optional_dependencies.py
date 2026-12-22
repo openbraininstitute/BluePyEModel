@@ -46,35 +46,8 @@ def run_without_nexus(code):
         "from bluepyemodel.emodel_pipeline.emodel_pipeline import EModel_pipeline",
         "from bluepyemodel.access_point import get_access_point",
         "from bluepyemodel.access_point.local import LocalAccessPoint",
-        "from bluepyemodel.access_point.nexus_endpoints import DEFAULT_NEXUS_ENDPOINT",
     ],
 )
 def test_local_pipeline_imports_without_nexus(statement):
     result = run_without_nexus(statement)
     assert result.returncode == 0, result.stderr
-
-
-def test_nexus_access_point_still_needs_nexus():
-    """Check that the blocking works, so the test above cannot pass vacuously."""
-    result = run_without_nexus("import bluepyemodel.access_point.forge_access_point")
-    assert result.returncode != 0
-    assert "ImportError" in result.stderr or "ModuleNotFoundError" in result.stderr
-
-
-def test_forge_access_point_reexports_default_endpoint():
-    """Code importing the endpoint from forge_access_point keeps working."""
-    pytest.importorskip("kgforge")
-    from bluepyemodel.access_point import forge_access_point
-    from bluepyemodel.access_point import nexus_endpoints
-
-    assert forge_access_point.DEFAULT_NEXUS_ENDPOINT == nexus_endpoints.DEFAULT_NEXUS_ENDPOINT
-
-
-def test_luigi_config_uses_default_endpoint():
-    """The Luigi configuration reads the endpoint from the dependency-free module."""
-    pytest.importorskip("luigi")
-    from bluepyemodel.access_point import nexus_endpoints
-    from bluepyemodel.tasks.config import EmodelAPIConfig
-
-    config = EmodelAPIConfig(recipes_path="recipes.json")
-    assert config.nexus_endpoint == nexus_endpoints.DEFAULT_NEXUS_ENDPOINT
