@@ -34,8 +34,9 @@ commands, and ``bluepyemodel <command> --help`` their options.
    * - ``summarize``
      - Print the configuration and the stored models.
    * - ``run``
-     - Run extract, optimise (for each ``--seed``), store, validate, plot and export. Extraction
-       is skipped when the features file exists, unless ``--force-extraction``.
+     - Run extract, optimise (for each ``--seed``), store, validate, plot and export the best
+       model. Extraction is skipped when the features file exists, unless
+       ``--force-extraction``.
    * - ``analyse``
      - Store, plot and export to SONATA the model of one checkpoint, and write its EM json.
 
@@ -82,9 +83,13 @@ When the array is finished:
     bluepyemodel run $OPTIONS --seed 1 --seed 2 --seed 3 ...
 
 ``run`` continues each optimisation from its checkpoint; once an optimisation has reached its
-last generation, nothing more is computed, so this stores, validates, plots and exports the
-models of every seed. Or run ``store``, ``validate``, ``plot`` and ``export`` yourself.
+last generation, nothing more is computed, so this stores, validates and plots the models of
+every seed, and exports the best one. Or run ``store``, ``validate``, ``plot`` and ``export``
+yourself; ``export --all-models`` exports the models of every seed.
 
 To spread a single optimisation over several nodes, start an ipyparallel cluster in the job and
-use ``--backend ipyparallel``; the `L5PC example
-<https://github.com/openbraininstitute/BluePyEModel/tree/main/examples/L5PC>`_ shows how.
+use ``bluepyemodel run --backend ipyparallel --ipyparallel-profile <profile>`` (``optimise`` only
+uses the CPUs of one machine). The `L5PC example
+<https://github.com/openbraininstitute/BluePyEModel/tree/main/examples/L5PC>`_ shows how to start
+the cluster. Without a profile, given by this option or by the environment variable
+``IPYTHON_PROFILE``, the simulations run one after the other.

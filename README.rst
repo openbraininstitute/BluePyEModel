@@ -85,7 +85,7 @@ Each step is a command of the ``bluepyemodel`` command line, and ``run`` runs th
 .. code-block:: console
 
     cd examples/simplecell
-    sh download_ephys_data.sh
+    bash download_ephys_data.sh
     bluepyemodel run --emodel simplecell --recipes-path config/recipes.json \
         --etype cADpyr --species rat --brain-region SSCX --seed 1 --force-extraction
 

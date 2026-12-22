@@ -21,9 +21,9 @@ Added
 ~~~~~
 
 - Command line commands for every step: ``extract``, ``configure-model``, ``store``,
-  ``validate``, ``plot``, ``export``, ``summarize``, and ``run`` for the whole pipeline. Every
-  command takes the e-model metadata (``--etype``, ``--species``, ...) and a parallel backend.
-  ``optimise`` and ``analyse`` also take the metadata options.
+  ``validate``, ``plot``, ``export``, ``summarize``, and ``run`` for the whole pipeline. These
+  commands take the e-model metadata (``--etype``, ``--species``, ...) and a parallel backend.
+  ``optimise`` and ``analyse`` now also take the metadata options.
 - Models configured from gene data with the local access point:
   ``LocalAccessPoint.load_channel_gene_expression``, ``load_ic_map`` and ``get_t_types``, and the
   pipeline setting ``path_ic_map``.
@@ -36,6 +36,11 @@ Fixed
 
 - The me-type given to the ion channel selector contained a run of spaces.
 - ``protocols_rheobase`` is optional in the extraction config.
+- With ``only_best``, the export functions choose the best model among those with the given
+  ``seeds`` and validation status. They exported nothing when the best of all models was not one
+  of them.
+- ``configure_model`` writes to the e-model directory when an iteration tag is used, instead of
+  the current directory.
 
 Changed
 ~~~~~~~

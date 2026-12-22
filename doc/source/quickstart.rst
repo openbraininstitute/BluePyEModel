@@ -13,9 +13,9 @@ Get the example
 
     git clone https://github.com/openbraininstitute/BluePyEModel.git
     cd BluePyEModel/examples/simplecell
-    sh download_ephys_data.sh
+    bash download_ephys_data.sh
 
-The script downloads the recordings to ``ephys_data/``. The example contains:
+The script needs ``wget``, and downloads the recordings to ``ephys_data/``. The example contains:
 
 .. code-block:: none
 
@@ -61,6 +61,9 @@ a real model, raise ``max_ngen`` (for example to 100) in the ``pipeline_settings
 
     bluepyemodel run --emodel simplecell --recipes-path config/recipes.json \
         --etype cADpyr --species rat --brain-region SSCX --seed 1 --seed 2 --seed 3
+
+With several seeds, ``run`` exports only the best model. ``bluepyemodel export --all-models``
+exports all of them.
 
 Run the steps one by one
 ------------------------
