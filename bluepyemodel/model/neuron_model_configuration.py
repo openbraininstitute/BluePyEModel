@@ -106,16 +106,8 @@ class NeuronModelConfiguration:
                 If ``["bluepyopt_replace_axon"]``, the replace_axon function from
                 bluepyopt.ephys.morphologies.NrnFileMorphology will be used
                 and no other morph modifiers will be used.
-            extra_mech_ids (list of 2-d tuples): extra nexus ids and types to add to
-                related nexus ids. Must have shape:
-
-                    .. code-block::
-
-                        extra_mech_ids = [
-                            ("id1", "type1"),
-                            ("id2", "type2"),
-                            ...
-                        ]
+            extra_mech_ids (list of 2-d tuples): not used since BluePyEModel 2.0. It was
+                used by the Nexus access point.
         """
 
         if isinstance(parameters, dict):
@@ -426,7 +418,7 @@ class NeuronModelConfiguration:
             ljp_corrected (bool): whether the mechanims is ljp corrected
             auto_parameter (bool): if True, will automatically add the parameters of the mechanism
             if they are known.
-            id (str): Nexus ID of the mechanism.
+            id (str): ID of the mechanism.
         """
 
         locations = self._format_locations(locations)
@@ -602,25 +594,6 @@ class NeuronModelConfiguration:
         else:
             self.mechanisms = [m for m in self.mechanisms if m.name != mechanism_name]
             self.parameters = [p for p in self.parameters if p.mechanism != mechanism_name]
-
-    def get_related_nexus_ids(self):
-        uses = []
-        mechs_ids = set()
-        if self.morphology.id:
-            uses.append({"id": self.morphology.id, "type": "NeuronMorphology"})
-
-        for m in self.mechanisms:
-            if m.id and m.id not in mechs_ids:
-                uses.append({"id": m.id, "type": "SubCellularModelScript"})
-                mechs_ids.add(m.id)
-
-        if self.extra_mech_ids is not None:
-            for mech_id, mech_type in self.extra_mech_ids:
-                if mech_id not in mechs_ids:
-                    uses.append({"id": mech_id, "type": mech_type})
-                    mechs_ids.add(mech_id)
-
-        return {"uses": uses}
 
     def as_dict(self):
         """Returns the configuration as dict of parameters, mechanisms and

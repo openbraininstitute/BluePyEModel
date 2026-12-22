@@ -171,7 +171,7 @@ class EModelMetadata:
         return annotation_list
 
     def as_dict_for_resource(self):
-        """Metadata as a dict, with keys consistent with nexus."""
+        """Metadata as a dict, with the keys used to describe e-model resources."""
 
         metadata_dict = {}
 
@@ -189,7 +189,7 @@ class EModelMetadata:
         return metadata_dict
 
     def as_dict_for_resource_legacy(self):
-        """Metadata as a dict, with keys consistent with legacy nexus."""
+        """Metadata as a dict, with keys used in older e-model resources."""
 
         metadata_dict = {}
 

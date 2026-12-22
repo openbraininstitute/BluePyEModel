@@ -177,7 +177,7 @@ class FitnessCalculatorConfiguration:
                 for these protocols, and deterministic for the other ones.
             ion_variables (list of str): ion current names and ionic concentration anmes
                 for all available mechanisms
-            workflow_id (str): EModelWorkflow id on nexus.
+            workflow_id (str): EModelWorkflow id.
         """
 
         self.rmp_duration = 500.0
@@ -698,20 +698,6 @@ class FitnessCalculatorConfiguration:
                             efeatures[-1].recording_name = f"{base_rec_name}.{rec_name}"
 
         self.efeatures = [f for i, f in enumerate(self.efeatures) if i not in to_remove] + efeatures
-
-    def get_related_nexus_ids(self):
-        return {
-            "generation": {
-                "type": "Generation",
-                "activity": {
-                    "type": "Activity",
-                    "followedWorkflow": {
-                        "type": "EModelWorkflow",
-                        "id": self.workflow_id,
-                    },
-                },
-            }
-        }
 
     def as_dict(self):
         """Used for the storage of the configuration"""

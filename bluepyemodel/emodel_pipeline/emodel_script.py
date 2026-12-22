@@ -32,20 +32,6 @@ class EModelScript:
         self.seed = seed
         self.workflow_id = workflow_id
 
-    def get_related_nexus_ids(self):
-        return {
-            "generation": {
-                "type": "Generation",
-                "activity": {
-                    "type": "Activity",
-                    "followedWorkflow": {
-                        "type": "EModelWorkflow",
-                        "id": self.workflow_id,
-                    },
-                },
-            }
-        }
-
     def as_dict(self):
         return {
             "nexus_distributions": [self.hoc_file_path],

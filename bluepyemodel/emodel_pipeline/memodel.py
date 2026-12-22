@@ -37,8 +37,8 @@ class MEModel(EModelMixin):
         Args:
             seed (int): seed used during optimisation for this emodel.
             emodel_metadata (EModelMetadata): metadata of the model (emodel name, etype, ttype, ...)
-            emodel_id (str): nexus if of the e-model used in this me-model
-            morphology_id (str): nexus id of the morphology used in this me-model
+            emodel_id (str): id of the e-model used in this me-model
+            morphology_id (str): id of the morphology used in this me-model
             validated (bool): whether the MEModel has been validated by user
             status (str): whether the analysis has run or not. Can be "initialized" or "done".
         """
@@ -51,14 +51,6 @@ class MEModel(EModelMixin):
 
         self.validated = validated
         self.status = status
-
-    def get_related_nexus_ids(self):
-        hasPart = []
-        if self.emodel_id:
-            hasPart.append({"id": self.emodel_id, "type": "EModel"})
-        if self.morphology_id:
-            hasPart.append({"id": self.morphology_id, "type": "NeuronMorphology"})
-        return {"hasPart": hasPart}
 
     def as_dict(self):
         pdf_dependencies = self.build_pdf_dependencies(self.seed)

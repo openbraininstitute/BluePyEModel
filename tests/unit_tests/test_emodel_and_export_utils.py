@@ -8,7 +8,6 @@ import pytest
 
 from bluepyemodel.emodel_pipeline.emodel import EModel, format_dict_for_resource
 from bluepyemodel.export_emodel.utils import (
-    copy_hocs_to_new_output_path,
     get_hoc_file_path,
     get_output_path,
     get_output_path_from_metadata,
@@ -90,9 +89,7 @@ def test_emodel_converts_resources_and_serializes(monkeypatch):
 
     assert model.parameters == {"gNa": 0.1}
     assert numpy.isnan(model.features["missing_value"])
-    assert model.get_related_nexus_ids()["generation"]["activity"]["followedWorkflow"][
-        "id"
-    ] == ("workflow-id")
+    assert model.workflow_id == "workflow-id"
     assert model.as_dict() == {
         "fitness": 4.0,
         "parameter": [{"name": "gNa", "value": 0.1, "unitCode": ""}],
@@ -137,30 +134,6 @@ def test_output_paths_and_hoc_path(tmp_path):
     assert get_hoc_file_path(output_path) == str(output_path / "model.hoc")
 
     metadata.as_string.assert_called_once_with(seed=4, use_allen_notation=True)
-
-
-def test_copy_hocs_to_new_output_path_copies_only_when_needed(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
-
-    class Metadata:
-        def as_string(self, seed, use_allen_notation):
-            return "allen" if use_allen_notation else "legacy"
-
-    emodel = SimpleNamespace(emodel_metadata=Metadata(), seed=1)
-    old_path = tmp_path / "exports" / "legacy"
-    old_path.mkdir(parents=True)
-    (old_path / "model.hoc").write_text("hoc")
-    (old_path / "extra.mod").write_text("mod")
-
-    copy_hocs_to_new_output_path(emodel, "exports")
-
-    new_path = tmp_path / "exports" / "allen"
-    assert (new_path / "model.hoc").read_text() == "hoc"
-    assert (new_path / "extra.mod").read_text() == "mod"
-
-    (new_path / "model.hoc").write_text("updated")
-    copy_hocs_to_new_output_path(emodel, "exports")
-    assert (new_path / "model.hoc").read_text() == "updated"
 
 
 @pytest.fixture

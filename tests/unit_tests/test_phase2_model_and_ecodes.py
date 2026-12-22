@@ -36,7 +36,6 @@ def _configuration():
     return NeuronModelConfiguration(
         available_mechanisms=_available_mechanisms(),
         available_morphologies=["M1"],
-        extra_mech_ids=[("extra-id", "ExtraType")],
     )
 
 
@@ -133,7 +132,7 @@ def test_configuration_init_from_dict_and_serialization(caplog):
     assert "Removing" in caplog.text
 
 
-def test_configuration_legacy_dict_and_related_ids():
+def test_configuration_legacy_dict():
     configuration = _configuration()
     configuration.init_from_legacy_dict(
         {
@@ -150,19 +149,8 @@ def test_configuration_legacy_dict_and_related_ids():
         {"name": "M1", "path": "/tmp/M1.asc", "format": "asc", "id": "m-id"},
     )
 
-    configuration.mechanisms.append(
-        MechanismConfiguration(name="duplicate", location="soma", id="mech-id")
-    )
-    configuration.mechanisms.append(
-        MechanismConfiguration(name="duplicate2", location="soma", id="mech-id")
-    )
-    assert configuration.get_related_nexus_ids() == {
-        "uses": [
-            {"id": "m-id", "type": "NeuronMorphology"},
-            {"id": "mech-id", "type": "SubCellularModelScript"},
-            {"id": "extra-id", "type": "ExtraType"},
-        ]
-    }
+    assert configuration.morphology.id == "m-id"
+    assert [m.name for m in configuration.mechanisms] == ["test_mechanism"]
 
     with pytest.raises(ValueError, match="Could not find mechanism"):
         configuration.init_from_legacy_dict(

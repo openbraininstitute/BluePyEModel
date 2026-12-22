@@ -374,16 +374,6 @@ class TargetsConfiguration:
                 error_message.format("ohmic_input_resistance_vb_ssse", name_Rin_protocol)
             )
 
-    def get_related_nexus_ids(self):
-        uses = []
-        for f in self.files:
-            if f.id:
-                f_dict = {"id": f.id, "type": "Trace"}
-                if f_dict not in uses:
-                    uses.append(f_dict)
-
-        return {"uses": uses}
-
     def as_dict(self):
         return {
             "files": [f.as_dict() for f in self.files],

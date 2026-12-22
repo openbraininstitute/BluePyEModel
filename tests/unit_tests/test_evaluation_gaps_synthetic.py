@@ -102,13 +102,11 @@ def test_remove_featureless_protocols_keeps_matching_only():
     assert [p.name for p in configuration.protocols] == ["IDrest_100"]
 
 
-def test_protocol_exist_and_related_nexus_ids():
+def test_protocol_exist():
     configuration = make_configuration()
     configuration.protocols = [SimpleNamespace(name="IDrest_100")]
 
     assert configuration.protocol_exist("IDrest_100") is True
-    ids = configuration.get_related_nexus_ids()
-    assert ids["generation"]["activity"]["followedWorkflow"]["id"] == "workflow-1"
 
 
 def test_as_dict_and_str_representation():

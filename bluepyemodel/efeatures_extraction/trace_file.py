@@ -106,7 +106,7 @@ class TraceFile:
                         "label": "Field CA1, pyramidal layer"
                     }
             etype (str): etype
-            id (str): the nexus id of the trace resource
+            id (str): id of the trace resource
         """
         self.cell_name = cell_name
         self.filename = filename if filename else cell_name
