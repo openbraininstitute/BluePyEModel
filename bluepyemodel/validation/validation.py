@@ -84,6 +84,15 @@ def compute_scores(model, validation_protocols):
             model.scores[feature_name] = scores[feature_name]
 
 
+def has_held_out_protocols(access_point):
+    """Whether the targets contain protocols that are held out for validation."""
+    names = access_point.pipeline_settings.validation_protocols or []
+    return any(
+        protocol.validation and any(are_same_protocol(protocol.name, name) for name in names)
+        for protocol in access_point.get_fitness_calculator_configuration().protocols
+    )
+
+
 def validate(access_point, mapper, preselect_for_validation=False):
     """Compute the scores and traces for the optimisation and validation
     protocols and perform validation.
@@ -121,14 +130,23 @@ def validate(access_point, mapper, preselect_for_validation=False):
     for model in emodels:
         compute_scores(model, access_point.pipeline_settings.validation_protocols)
 
-        # turn bool_ into bool to be json serializable
-        model.passed_validation = bool(
-            validation_function(
-                model,
-                access_point.pipeline_settings.validation_threshold,
-                False,
+        if not model.scores_validation and has_held_out_protocols(access_point):
+            # The verdict would only rest on the scores used for the optimisation.
+            logger.warning(
+                "None of the validation protocols %s was scored: emodel %s is not validated.",
+                access_point.pipeline_settings.validation_protocols,
+                access_point.emodel_metadata.emodel,
             )
-        )
+            model.passed_validation = None
+        else:
+            # turn bool_ into bool to be json serializable
+            model.passed_validation = bool(
+                validation_function(
+                    model,
+                    access_point.pipeline_settings.validation_threshold,
+                    False,
+                )
+            )
 
         # save threshold computation results
         model.threshold_data = {
