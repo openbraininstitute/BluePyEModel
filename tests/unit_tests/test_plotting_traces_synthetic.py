@@ -9,7 +9,10 @@ import pytest
 
 matplotlib.use("Agg")
 
+from bluepyemodel.ecode.idrest import IDrest
 from bluepyemodel.emodel_pipeline import plotting as plotting_module
+from bluepyemodel.evaluation.evaluator import soma_loc
+from bluepyemodel.evaluation.protocols import ThresholdBasedProtocol
 
 from .plotting_fakes import (
     SyntheticCell,
@@ -173,6 +176,59 @@ def test_traces_skips_empty_stimulus_waveform(tmp_path):
     assert any(ax.get_ylabel() == "Stim Current (nA)" for ax in fig_populated.axes)
 
 
+def _threshold_based_traces(tmp_path, currents, **protocol_kwargs):
+    """Plot one threshold-based protocol, which has no absolute amplitude."""
+    protocol = ThresholdBasedProtocol(
+        name="IDrest_150",
+        stimulus=IDrest(soma_loc, amp=None, thresh_perc=150.0),
+        recordings=[],
+        **protocol_kwargs,
+    )
+    fig, _ = plotting_module.traces(
+        make_model(),
+        {"IDrest_150.soma.v": {"time": [0.0, 1.0], "voltage": [-80.0, -70.0]}, **currents},
+        {"IDrest_150.soma.v"},
+        stimuli={"IDrest_150": protocol},
+        figures_dir=tmp_path,
+        write_fig=False,
+    )
+    return fig, protocol.stimulus
+
+
+@pytest.mark.parametrize("holding", [-0.05, 0.0, 0.05])
+def test_traces_threshold_based_stimulus_current(tmp_path, holding):
+    """A holding current of exactly 0 is valid and must not break the plot."""
+    fig, stimulus = _threshold_based_traces(
+        tmp_path, {"bpo_holding_current": holding, "bpo_threshold_current": 0.2}
+    )
+
+    _, current = stimulus.generate()
+    assert current[0] == pytest.approx(holding)
+    assert current.max() == pytest.approx(holding + 0.3)
+    assert any(ax.get_ylabel() == "Stim Current (nA)" for ax in fig.axes)
+    assert f"Holding current = {holding:.4f} nA" in fig.get_suptitle()
+
+
+def test_traces_threshold_based_without_somatic_currents(tmp_path):
+    """No-holding protocols use their own keys, with an integer holding current of 0."""
+    fig, stimulus = _threshold_based_traces(
+        tmp_path,
+        {"bpo_holding_current_noholding": 0, "bpo_threshold_current_noholding": 0.2},
+        hold_key="bpo_holding_current_noholding",
+        thres_key="bpo_threshold_current_noholding",
+    )
+
+    assert stimulus.generate()[1].max() == pytest.approx(0.3)
+    assert any(ax.get_ylabel() == "Stim Current (nA)" for ax in fig.axes)
+
+
+def test_traces_threshold_based_missing_currents(tmp_path):
+    """Without the currents the voltage is plotted, but not the stimulus."""
+    fig, _ = _threshold_based_traces(tmp_path, {})
+
+    assert len(fig.axes) == 1
+
+
 def test_traces_handles_falsy_response(tmp_path):
     model = make_model()
     responses = {"IDrest_100.soma.v": {}}
@@ -332,3 +388,54 @@ def test_currentscape_passes_ordered_response_data_to_optional_package(
     assert calls["config"]["output"]["savefig"] is True
     assert calls["config"]["output"]["fname"] == "L5PC__1__currentscape.Step_100.soma"
     assert config == {}
+
+
+def test_currentscape_passes_none_ions_data_when_no_ion_recordings(tmp_path, monkeypatch):
+    calls = {}
+    currentscape_package = ModuleType("currentscape")
+    currentscape_module = ModuleType("currentscape.currentscape")
+
+    def fake_plot(voltage, currents, config, ions_data, time):
+        calls.update(
+            voltage=voltage,
+            currents=currents,
+            config=config,
+            ions_data=ions_data,
+            time=time,
+        )
+        return matplotlib.pyplot.figure()
+
+    currentscape_module.plot_currentscape = fake_plot
+    monkeypatch.setitem(sys.modules, "currentscape", currentscape_package)
+    monkeypatch.setitem(sys.modules, "currentscape.currentscape", currentscape_module)
+    monkeypatch.setattr(
+        plotting_module,
+        "get_ordered_currentscape_keys",
+        lambda keys: {
+            "Step_100": {
+                "soma": {
+                    "voltage_key": "Step_100.soma.v",
+                    "current_keys": ["Step_100.soma.ina"],
+                    "current_names": ["ina"],
+                    "ion_conc_keys": [],
+                    "ion_conc_names": [],
+                }
+            }
+        },
+    )
+    responses = {
+        "Step_100.soma.v": {"time": [0.0, 1.0], "voltage": [-80.0, -70.0]},
+        "Step_100.soma.ina": {"time": [0.0, 1.0], "voltage": [0.1, 0.2]},
+    }
+
+    plotting_module.currentscape(
+        responses=responses,
+        config={},
+        metadata_str="L5PC__1",
+        figures_dir=tmp_path,
+        emodel="L5PC",
+    )
+
+    # an empty ionic concentration list must be turned into None,
+    # because currentscape treats [] as a dataset of 0 elements
+    assert calls["ions_data"] is None

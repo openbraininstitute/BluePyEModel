@@ -17,7 +17,11 @@ limitations under the License.
 from pathlib import Path
 from unittest.mock import MagicMock
 
-from bluepyemodel.export_emodel.export_emodel import export_emodels_sonata
+from bluepyemodel.evaluation.evaluation import get_evaluator_from_access_point
+from bluepyemodel.export_emodel.export_emodel import (
+    _write_hoc_file,
+    export_emodels_sonata,
+)
 
 
 def test_export_emodels_sonata_passes_output_dir(tmp_path, monkeypatch):
@@ -90,3 +94,47 @@ def test_export_emodels_sonata_stops_when_no_emodels_selected(monkeypatch):
     export_emodels_sonata(access_point, seeds=[1])
 
     export_model.assert_not_called()
+
+
+def _write_h5_probe_hoc(db, hoc_file, new_emodel_name):
+    evaluator = get_evaluator_from_access_point(db)
+    _write_hoc_file(
+        evaluator.cell_model,
+        db.get_emodels()[0],
+        hoc_file,
+        new_emodel_name=new_emodel_name,
+    )
+    return evaluator.cell_model.morphology.morphology_path
+
+
+def test_sbo_template_loads_h5_through_morphio_read(db, tmp_path):
+    """The h5 branch calls the simulator's existing morphio_read procedure."""
+    hoc_file = tmp_path / "h5probe.hoc"
+    morphology_path = _write_h5_probe_hoc(db, hoc_file, "h5probe")
+    morphology_dir = Path(morphology_path).parent
+    fake_morphology = morphology_dir / "fake.h5"
+
+    stub_file = tmp_path / "morphio_stub.hoc"
+    stub_file.write_text("""strdef morphio_read_path
+proc morphio_read() { localobj morph, import
+  morphio_read_path = $s2
+  morph = new Import3d_Neurolucida3()
+  morph.quiet = 1
+  morph.input(\"%s\")
+  import = new Import3d_GUI(morph, 0)
+  import.instantiate($o1)
+}
+""" % morphology_path)
+
+    from neuron import h
+
+    h.load_file(str(stub_file))
+    h.load_file(str(hoc_file))
+    h5_cell = h.h5probe(0, str(morphology_dir), fake_morphology.name)
+    h5_sections = [str(section).split("].", 1)[1] for section in h5_cell.all]
+
+    asc_cell = h.h5probe(0, str(morphology_dir), Path(morphology_path).name)
+    asc_sections = [str(section).split("].", 1)[1] for section in asc_cell.all]
+
+    assert str(h.morphio_read_path) == str(fake_morphology)
+    assert h5_sections == asc_sections
