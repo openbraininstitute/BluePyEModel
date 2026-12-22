@@ -368,9 +368,9 @@ def traces_title(model, threshold=None, holding=None, rmp=None, rin=None):
     title = str(model.emodel_metadata.emodel)
     title += f"\n iteration = {model.emodel_metadata.iteration} ; seed = {model.seed}"
 
-    if threshold:
+    if threshold is not None:
         title += "\n Threshold current = {:.4f} nA".format(threshold)
-    if holding:
+    if holding is not None:
         title += " ; Holding current = {:.4f} nA".format(holding)
     if rmp:
         title += "\n Resting membrane potential = {:.2f} mV".format(rmp)
@@ -465,29 +465,14 @@ def traces(
             if basename in stimuli:
                 prot = stimuli[basename]
                 if hasattr(prot, "stimulus"):
-                    if isinstance(prot, ThresholdBasedProtocol) and threshold and holding:
-                        prot.stimulus.holding_current = holding
-                        prot.stimulus.threshold_current = threshold
-                        if (
-                            hasattr(prot, "dependencies")
-                            and prot.dependencies["stimulus.holding_current"][1]
-                            != "bpo_holding_current"
-                        ):
-                            resp_name = prot.dependencies["stimulus.holding_current"][1]
-                            if resp_name in responses:
-                                prot.stimulus.holding_current = responses[resp_name]
-                            else:
-                                continue
-                        if (
-                            hasattr(prot, "dependencies")
-                            and prot.dependencies["stimulus.threshold_current"][1]
-                            != "bpo_threshold_current"
-                        ):
-                            resp_name = prot.dependencies["stimulus.threshold_current"][1]
-                            if resp_name in responses:
-                                prot.stimulus.threshold_current = responses[resp_name]
-                            else:
-                                continue
+                    if isinstance(prot, ThresholdBasedProtocol):
+                        # Compare with None: 0 is a valid holding current
+                        hold_key = prot.dependencies["stimulus.holding_current"][1]
+                        thres_key = prot.dependencies["stimulus.threshold_current"][1]
+                        if responses.get(hold_key) is None or responses.get(thres_key) is None:
+                            continue
+                        prot.stimulus.holding_current = responses[hold_key]
+                        prot.stimulus.threshold_current = responses[thres_key]
 
                     time, current = prot.stimulus.generate()
                     if len(time) > 0 and len(current) > 0:
