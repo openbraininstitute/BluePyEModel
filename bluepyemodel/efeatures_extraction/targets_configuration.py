@@ -187,7 +187,7 @@ class TargetsConfiguration:
             for f in files:
                 tmp_trace = TraceFile(**f)
                 if not self.is_trace_available(tmp_trace):
-                    raise ValueError(f"File named {tmp_trace.cell_name} is not present on Nexus")
+                    raise ValueError(f"File named {tmp_trace.cell_name} is not available")
                 self.files.append(tmp_trace)
 
         self.targets = []
