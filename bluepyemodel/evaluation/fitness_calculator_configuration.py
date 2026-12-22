@@ -27,6 +27,7 @@ from bluepyemodel.evaluation.evaluator import PRE_PROTOCOLS
 from bluepyemodel.evaluation.evaluator import define_location
 from bluepyemodel.evaluation.evaluator import seclist_to_sec
 from bluepyemodel.evaluation.protocol_configuration import ProtocolConfiguration
+from bluepyemodel.tools.multiprotocols_efeatures_utils import get_protocol_list_from_protocol_name
 from bluepyemodel.tools.utils import are_same_protocol
 from bluepyemodel.tools.utils import get_mapped_protocol_name
 
@@ -594,9 +595,61 @@ class FitnessCalculatorConfiguration:
             if cell.icell is not None:
                 cell.destroy(sim=simulator)
 
+    def _check_stimuli_locations(self, cell, simulator):
+        """Reject the protocols that inject current where the morphology has no compartment.
+
+        Validation protocols are dropped instead: they must not prevent the optimisation, but
+        would crash the simulations that follow it.
+        """
+
+        unreachable = []
+        dropped = []
+        for protocol in self.protocols:
+            for stimulus in protocol.stimuli:
+                location = define_location(stimulus.get("location"))
+                try:
+                    location.instantiate(sim=simulator, icell=cell.icell)
+                except EPhysLocInstantiateException as error:
+                    if protocol.validation:
+                        logger.warning(
+                            "Ignoring validation protocol %s, no injection site at %s (%s)",
+                            protocol.name,
+                            location.name,
+                            str(error),  # the exception would keep the temporary cell alive
+                        )
+                        # with the searches for the threshold current at this site
+                        dropped.append(protocol.name)
+                        dropped.extend(f"{name}_{location.name}" for name in PRE_PROTOCOLS)
+                    else:
+                        unreachable.append(f"{protocol.name} at {location.name} ({error})")
+
+        if unreachable:
+            raise ValueError(
+                "The morphology does not reach the current injection site of these protocols: "
+                f"{'; '.join(unreachable)}. Remove these protocols from the targets, or use a "
+                "morphology that reaches these sites."
+            )
+        if dropped:
+            self._drop_validation_protocols(dropped)
+
+    def _drop_validation_protocols(self, names):
+        """Remove protocols, their efeatures and the validation efeatures that combine them."""
+
+        def is_dropped(protocol_name):
+            if protocol_name in names:
+                return True
+            return (
+                "[" in protocol_name
+                and any(are_same_protocol(protocol_name, p) for p in self.validation_protocols)
+                and any(p in names for p in get_protocol_list_from_protocol_name(protocol_name))
+            )
+
+        self.protocols = [p for p in self.protocols if p.name not in names]
+        self.efeatures = [f for f in self.efeatures if not is_dropped(f.protocol_name)]
+
     def _configure_locations_on_cell(self, cell, simulator):
         """Set the morphology-dependent recordings using an instantiated cell."""
-        # TODO: THE SAME FOR STIMULI
+        self._check_stimuli_locations(cell, simulator)
 
         skipped_recordings = []
         for i, protocol in enumerate(self.protocols):
