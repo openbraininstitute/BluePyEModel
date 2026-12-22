@@ -23,6 +23,7 @@ import pytest
 
 from bluepyemodel.access_point.local import LocalAccessPoint
 from bluepyemodel.icselector import icselector
+from bluepyemodel.model.model_configuration import configure_model
 from bluepyemodel.model.model_configurator import ModelConfigurator
 from tests.utils import DATA
 
@@ -133,3 +134,14 @@ def test_gene_based_configuration(access_point, monkeypatch):
 
     parameter_names = {p.name for p in configuration.parameters}
     assert {"gkbar_Kv1_1", "gSKv3_1bar_SKv3_1", "celsius", "v_init"} <= parameter_names
+
+
+def test_configuration_is_written_to_the_emodel_directory(access_point, emodel_dir):
+    """With an iteration tag, the e-model directory is not the current directory."""
+    (emodel_dir / "morphology").mkdir()
+    (emodel_dir / "morphology" / "C060114A5.asc").touch()
+
+    configure_model(access_point, morphology_name="C060114A5", use_gene_data=True)
+
+    stored = json.loads((emodel_dir / "config" / "params.json").read_text())
+    assert "Kv1_1" in {m["name"] for m in stored["mechanisms"]}

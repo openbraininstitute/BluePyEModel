@@ -408,7 +408,7 @@ class LocalAccessPoint(DataAccessPoint):
         """Store a model configuration as a json"""
 
         if path is None:
-            path = Path(self.get_recipes()["params"])
+            path = self.get_json_path("params")
 
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "w") as f:
