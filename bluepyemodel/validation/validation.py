@@ -22,9 +22,9 @@ import numpy
 
 from bluepyemodel.evaluation.evaluation import compute_responses
 from bluepyemodel.evaluation.evaluation import get_evaluator_from_access_point
+from bluepyemodel.tools.utils import FunctionFromFile
 from bluepyemodel.tools.utils import are_same_protocol
 from bluepyemodel.tools.utils import get_protocol_name
-from bluepyemodel.tools.utils import FunctionFromFile
 from bluepyemodel.validation import validation_functions
 
 logger = logging.getLogger(__name__)
