@@ -97,6 +97,23 @@ def given_metadata(**metadata):
     return {key: value for key, value in metadata.items() if value is not None}
 
 
+def build_access_point(emodel, recipes_path, **metadata):
+    """Create the local access point of the commands that do not use EModel_pipeline.
+
+    It is created as in EModel_pipeline, so that every command reads and writes the same
+    checkpoints and the same final.json, including with an iteration tag.
+    """
+    from bluepyemodel.access_point import get_access_point
+
+    return get_access_point(
+        "local",
+        emodel=emodel,
+        recipes_path=recipes_path,
+        final_path="final.json",
+        **given_metadata(**metadata),
+    )
+
+
 def build_pipeline(emodel, recipes_path, **metadata):
     """Create the EModel_pipeline used by the subcommands, with the local access point."""
     from bluepyemodel.emodel_pipeline.emodel_pipeline import EModel_pipeline

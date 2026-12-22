@@ -26,9 +26,7 @@ logger = logging.getLogger(__name__)
 
 class EModelPipelineSettings:
     """Container for the settings used during the different steps of the e-model building pipeline.
-    When using the "local" access point, these settings will be coming from the recipes.json file.
-    When using the "nexus" access point, these settings will be coming from a resource of type
-    EModelPipelineSettings.
+    These settings come from the recipes.json file.
 
     This is a backend container class, not meant to be used directly by the user."""
 
@@ -235,20 +233,19 @@ class EModelPipelineSettings:
             validation_threshold (float): if ``max_score`` or ``mean_score`` were specified as the
                 validation_function, this parameter will set the threshold under which the e-models
                 will be considered to pass validation successfully.
-            optimisation_batch_size (int): number of optimisation seeds to run in parallel. Only
-                used by the Luigi workflow.
-            max_n_batch (int): maximum number of optimisation batches. Only used by the Luigi
+            optimisation_batch_size (int): not used since BluePyEModel 2.0. It was used by the Luigi
                 workflow.
+            max_n_batch (int): not used since BluePyEModel 2.0. It was used by the Luigi workflow.
             name_gene_map (str): path to the gene expression csv file used by the ion channel
                 selector, relative to the e-model directory. Only required when configuring the
                 model from gene data (``configure_model(use_gene_data=True)``). The file has the
                 columns "me-type", "t-type" and "modality", followed by one column per gene.
             n_model (int): minimum number of models to pass validation to consider the e-model
-                building task done. Only used by the Luigi workflow.
-            use_ProbAMPANMDA_EMS (bool): True to link ProbAMPANMDA_EMS in EMC on nexus,
-                and download ProbAMPANMDA from nexus along with other mechanisms.
-            compile_mechanisms (bool): should the mod files be copied in the local
-                mechanisms_dir directory. Only used by the Luigi workflow.
+                building task done.
+            use_ProbAMPANMDA_EMS (bool): not used since BluePyEModel 2.0. It was used by the
+                Nexus access point.
+            compile_mechanisms (bool): not used since BluePyEModel 2.0. It was used by the Luigi
+                workflow.
             path_extract_config (str): specify the path to the .json file containing the targets
                 for the extraction process. Defaults to the current directory.
                 If an 'iteration_tag' is provided, the file will be located in
@@ -442,7 +439,7 @@ class EModelPipelineSettings:
         else:
             self.validation_protocols = validation_protocols
 
-        # Settings specific to the Luigi pipeline
+        # Settings of the former Luigi workflow, and of the ion channel selector
         self.n_model = n_model
         self.optimisation_batch_size = optimisation_batch_size
         self.max_n_batch = max_n_batch
@@ -517,7 +514,7 @@ class EModelPipelineSettings:
         self.auto_targets = auto_targets
         self.auto_targets_presets = auto_targets_presets
 
-        # Settings used with nexus
+        # Setting of the former Nexus access point
         self.use_ProbAMPANMDA_EMS = use_ProbAMPANMDA_EMS
 
     def as_dict(self):

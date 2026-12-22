@@ -293,7 +293,11 @@ def get_evaluator_from_access_point(
             and access_point.emodel_metadata.iteration
         ):
             delete_compiled_mechanisms()
-            if not (access_point.emodel_dir / "x86_64" / "special").is_file():
+            # models that only use NEURON's built-in mechanisms have no mechanisms directory
+            if (
+                mechanisms_directory is not None
+                and not (access_point.emodel_dir / "x86_64" / "special").is_file()
+            ):
                 compile_mechs_in_emodel_dir(mechanisms_directory)
         else:
             # if x86_64 present in main repo AND mechanisms_directory given to simulator
