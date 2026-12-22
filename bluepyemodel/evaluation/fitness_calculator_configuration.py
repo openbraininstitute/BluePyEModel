@@ -21,6 +21,7 @@ from copy import deepcopy
 
 from bluepyopt.ephys.locations import EPhysLocInstantiateException
 
+from bluepyemodel.ecode import is_recorded_current
 from bluepyemodel.evaluation.efeature_configuration import EFeatureConfiguration
 from bluepyemodel.evaluation.evaluator import LEGACY_PRE_PROTOCOLS
 from bluepyemodel.evaluation.evaluator import PRE_PROTOCOLS
@@ -270,7 +271,7 @@ class FitnessCalculatorConfiguration:
         if (
             self.name_rmp_protocol
             and self.name_rin_protocol
-            and stimulus.get("waveform_includes_holding") is not True
+            and not is_recorded_current(protocol_name, stimulus)
         ):
             protocol_type = "ThresholdBasedProtocol"
 

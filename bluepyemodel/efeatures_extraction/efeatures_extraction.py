@@ -24,6 +24,7 @@ from importlib.machinery import SourceFileLoader
 import bluepyefe.extract
 import numpy
 
+from bluepyemodel.ecode import is_recorded_current
 from bluepyemodel.evaluation.fitness_calculator_configuration import FitnessCalculatorConfiguration
 from bluepyemodel.tools.search_pdfs import search_figure_efeatures
 
@@ -175,11 +176,13 @@ def attach_efeatures_pdf(emodel, efeatures):
 
 def update_minimum_protocols_delay(access_point, config):
     """Threshold the minimum delay to the value of minimum_protocol_delay provided in the
-    settings."""
+    settings. Recorded currents keep their original time stamps."""
 
     min_delay = access_point.pipeline_settings.minimum_protocol_delay
 
     for i, protocol in enumerate(config.protocols):
+        if is_recorded_current(protocol.name, protocol.stimuli[0]):
+            continue
         if "delay" in protocol.stimuli[0] and protocol.stimuli[0]["delay"] < min_delay:
             logger.debug(
                 "Replacing delay %s with %s in protocol %s",

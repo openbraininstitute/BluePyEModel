@@ -5,6 +5,11 @@ import numpy
 from bluepyemodel.ecode.stimulus import BPEM_stimulus
 
 
+def _same_time(time_1, time_2):
+    """Compare times in ms, up to rounding errors far below any sampling step."""
+    return numpy.isclose(time_1, time_2, rtol=0, atol=1e-6)
+
+
 class RecordedCurrent(BPEM_stimulus):
     """Replay a complete current waveform in nA at its original times in ms.
 
@@ -44,11 +49,14 @@ class RecordedCurrent(BPEM_stimulus):
                 "Recorded times must align with current and increase from non-negative time."
             )
         duration = kwargs.get("totduration")
-        if duration is not None and float(duration) != float(time[-1]):
+        if duration is not None and not _same_time(float(duration), time[-1]):
             raise ValueError("Recorded total duration must match the last timestamp.")
         self.delay = float(kwargs.get("delay", time[0]))
         window = kwargs.get("duration")
         self._stim_end = float(time[-1]) if window is None else self.delay + float(window)
+        # start + (stop - start) can differ from stop by a rounding error
+        if _same_time(self._stim_end, time[-1]):
+            self._stim_end = float(time[-1])
         if (
             not numpy.isfinite([self.delay, self._stim_end]).all()
             or not time[0] <= self.delay < self._stim_end <= time[-1]

@@ -90,3 +90,24 @@ eCodes = {
 }
 
 fixed_timestep_eCodes = ["probampanmda_ems"]
+
+
+def is_recorded_current(protocol_name, stimulus):
+    """Check if a protocol replays a recorded current, which must not be modified.
+
+    A recorded current already includes the holding current and has its own time stamps, so it is
+    not rescaled to the rheobase, shifted in time or added to a holding current. Every step that
+    treats these protocols differently has to use this function.
+
+    Args:
+        protocol_name (str): name of the protocol, from which the eCode is chosen.
+        stimulus (dict): description of the stimulus, as in ProtocolConfiguration.
+
+    Returns:
+        bool: True if the stimulus is marked with ``waveform_includes_holding``, as BluePyEfe does
+        for noise recordings, or if the eCode of the protocol is RecordedCurrent.
+    """
+    if stimulus.get("waveform_includes_holding") is True:
+        return True
+    ecode_name = next((k for k in eCodes if k in protocol_name.lower()), None)
+    return ecode_name is not None and eCodes[ecode_name] is RecordedCurrent
