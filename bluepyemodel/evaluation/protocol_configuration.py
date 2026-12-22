@@ -18,6 +18,8 @@ limitations under the License.
 
 import copy
 
+from bluepyemodel.ecode import is_recorded_current
+
 
 class ProtocolConfiguration:
     """Container for the definition of a protocol"""
@@ -30,7 +32,7 @@ class ProtocolConfiguration:
         recordings=None,
         validation=False,
         ion_variables=None,
-        protocol_type="ThresholdBasedProtocol",
+        protocol_type=None,
         stochasticity=False,
     ):
         """Init.
@@ -76,6 +78,8 @@ class ProtocolConfiguration:
                 the holding current and rheobase of the cell model respectively. When using
                 "Protocol", the current amplitude and step amplitude of the stimulus will be
                 used directly, in this case, if a "thresh_perc" was informed, it will be ignored.
+                If None, "Protocol" for recorded currents (see ecode.is_recorded_current), which
+                cannot be threshold-based, and "ThresholdBasedProtocol" otherwise.
             stochasticity (bool): whether the mechanisms should be on stochastic mode
                 when the protocol runs, or not.
         """
@@ -98,9 +102,21 @@ class ProtocolConfiguration:
         )
 
         self.validation = validation
-        self.protocol_type = protocol_type
+        self.protocol_type = self.init_protocol_type(protocol_type)
 
         self.stochasticity = stochasticity
+
+    def init_protocol_type(self, protocol_type):
+        """Choose the default protocol type, and check the type of recorded currents."""
+        if not any(is_recorded_current(self.name, stim) for stim in self.stimuli or []):
+            return "ThresholdBasedProtocol" if protocol_type is None else protocol_type
+
+        if protocol_type not in (None, "Protocol"):
+            raise ValueError(
+                f"Protocol {self.name} replays a recorded current, which cannot be rescaled: its "
+                f"type should be 'Protocol', not '{protocol_type}'."
+            )
+        return "Protocol"
 
     def init_recordings(self, recordings_from_config=None, ion_variables=None):
         new_recordings = []

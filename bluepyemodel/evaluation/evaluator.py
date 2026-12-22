@@ -31,6 +31,8 @@ from bluepyopt.ephys.simulators import NrnSimulator
 
 from ..ecode import eCodes
 from ..ecode import fixed_timestep_eCodes
+from ..ecode import is_recorded_current
+from ..ecode.recordedcurrent import RecordedCurrent
 from ..tools.multiprotocols_efeatures_utils import get_protocol_list_from_protocol_name
 from ..tools.utils import are_same_protocol
 from .efel_feature_bpem import DendFitFeature
@@ -182,9 +184,12 @@ def define_protocol(
     location = define_location(location_dict)
     # cannot use pop here because stim["location"] is used later
     filtered_stim = {k: v for k, v in stim.items() if k != "location"}
+    recorded_current = is_recorded_current(protocol_configuration.name, filtered_stim)
     for k, ecode in eCodes.items():
         if k in protocol_configuration.name.lower():
-            stimulus = ecode(location=location, **filtered_stim)
+            stimulus = (RecordedCurrent if recorded_current else ecode)(
+                location=location, **filtered_stim
+            )
             if k in fixed_timestep_eCodes:
                 cvode_active = False
             break
