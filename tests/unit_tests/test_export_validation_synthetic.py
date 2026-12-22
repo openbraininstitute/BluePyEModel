@@ -299,7 +299,7 @@ def test_validate_stores_validated_models(monkeypatch):
     model = SimpleNamespace(
         responses={"bpo_holding_current": 0.1, "Step_150.soma.v": [1.0]},
         scores={},
-        scores_validation={},
+        scores_validation={"Step_150.soma.v.Spikecount": 1.0},
         features={},
         passed_validation=None,
         threshold_data=None,
@@ -324,3 +324,46 @@ def test_validate_stores_validated_models(monkeypatch):
     assert model.passed_validation is True
     assert model.threshold_data == {"bpo_holding_current": 0.1}
     assert stored == [model]
+
+
+@pytest.mark.parametrize(
+    ("validation_protocols", "scores_validation", "expected"),
+    [
+        (["Step_250"], {}, None),
+        (["Step_250"], {"Step_250.soma.v.Spikecount": 1.0}, True),
+        ([], {}, True),
+        # not in the targets: nothing was held out
+        (["Step_300"], {}, True),
+    ],
+)
+def test_validate_gives_no_verdict_when_no_validation_protocol_was_scored(
+    monkeypatch, caplog, validation_protocols, scores_validation, expected
+):
+    """E.g. when all of them were dropped because the cell lacks their injection site."""
+    access_point = make_access_point()
+    access_point.pipeline_settings.validation_protocols = validation_protocols
+    access_point.get_fitness_calculator_configuration = lambda: SimpleNamespace(
+        protocols=[
+            SimpleNamespace(name="Step_150", validation=False),
+            SimpleNamespace(name="Step_250", validation=True),
+        ]
+    )
+    model = SimpleNamespace(
+        responses={},
+        scores={"Step_150.soma.v.Spikecount": 1.0},
+        scores_validation=scores_validation,
+        features={},
+        passed_validation=True,
+    )
+    for name, value in {
+        "get_evaluator_from_access_point": lambda *a, **k: None,
+        "compute_responses": lambda *a, **k: [model],
+        "compute_scores": lambda *a: None,
+        "define_validation_function": lambda ap: lambda *args: True,
+    }.items():
+        monkeypatch.setattr(validation_module, name, value)
+
+    validation_module.validate(access_point, map)
+
+    assert model.passed_validation is expected
+    assert ("was scored" in caplog.text) is (expected is None)
