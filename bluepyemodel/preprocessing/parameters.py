@@ -555,6 +555,54 @@ def _validate_physical_section_availability(
             raise ValueError(msg)
 
 
+def _drop_unused_missing_regions(
+    selection: ParametersSelection,
+    capabilities: MorphologyCapabilities,
+) -> ParametersSelection:
+    """Drop the regions the morphology lacks when nothing is fitted there.
+
+    Such a region has no effect, e.g. the default ``cm`` or a mechanism without parameters
+    left in ``apical`` for an interneuron. Regions with mechanism parameters, optimised
+    base parameters or distributions are kept, and rejected by the validation.
+    """
+    if not capabilities.available_physical_sections:
+        return selection
+    available = set(capabilities.available_physical_sections) | {PhysicalSectionListName.myelinated}
+
+    def is_fitted(location):
+        return any(
+            assignment.parameters for assignment in selection.mechanism_regions.get(location, ())
+        ) or any(
+            parameter.value.mode != OptimizationValueMode.fixed
+            or parameter.distribution != StandardDistanceDependentDistributionName.uniform
+            for parameter in selection.base_parameters.get(location, {}).values()
+        )
+
+    unused = [
+        location
+        for location in set(selection.base_parameters) | set(selection.mechanism_regions)
+        if not DEFAULT_SECTION_LIST_CATALOG.definition(location).is_composite
+        and not set(DEFAULT_SECTION_LIST_CATALOG.expand(location)) <= available
+        and not is_fitted(location)
+    ]
+    if not unused:
+        return selection
+    L.warning(
+        "Ignoring regions %s: the morphology has no such sections and nothing is fitted there.",
+        _sorted_names(unused),
+    )
+    return selection.model_copy(
+        update={
+            field: {
+                location: value
+                for location, value in getattr(selection, field).items()
+                if location not in unused
+            }
+            for field in ("base_parameters", "mechanism_regions")
+        }
+    )
+
+
 def _validate_morphology_capabilities(
     selection: ParametersSelection,
     capabilities: MorphologyCapabilities | None,
@@ -629,8 +677,12 @@ def build_params_definition(
     fallbacks = DEFAULT_BOUNDS_FALLBACKS if bounds_fallbacks is None else bounds_fallbacks
     for fallback_name, fallback_bounds in fallbacks.items():
         _validate_bounds(fallback_name, fallback_bounds)
-    _validate_morphology_capabilities(selection, morphology_capabilities)
+    # From the full selection: a reversal potential on a composite location such as
+    # ``alldend`` must not be lost because a missing region is dropped below.
     active_ions_by_section = _assigned_ion_names_by_section(selection, normalized_models)
+    if isinstance(morphology_capabilities, MorphologyCapabilities):
+        selection = _drop_unused_missing_regions(selection, morphology_capabilities)
+    _validate_morphology_capabilities(selection, morphology_capabilities)
     used_distributions = {StandardDistanceDependentDistributionName.uniform}
     used_distributions.update(
         parameter.distribution
