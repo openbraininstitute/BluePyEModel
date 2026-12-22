@@ -24,6 +24,9 @@ from click.testing import CliRunner
 
 from bluepyemodel.cli import common
 from bluepyemodel.cli.cli import main
+from bluepyemodel.tools.utils import get_checkpoint_path
+from tests.utils import DATA
+from tests.utils import cwd
 
 BASE = ["--emodel", "L5PC", "--recipes-path", "recipes.json", "--backend", "serial"]
 
@@ -224,3 +227,21 @@ def test_summarize(pipeline):
 def test_fonttools_logs_are_quiet(pipeline):
     invoke("--log-level", "DEBUG", "validate", *BASE)
     assert logging.getLogger("fontTools").level == logging.WARNING
+
+
+def test_all_commands_use_the_same_files(tmp_path):
+    """optimise and analyse do not use EModel_pipeline, but must find and write the same files."""
+    config = tmp_path / "run" / "v1" / "config"
+    config.mkdir(parents=True)
+    recipes_path = DATA / "config" / "recipes.json"
+    metadata = {"etype": "cADpyr", "brain_region": "SSCX__L5", "iteration_tag": "v1"}
+
+    with cwd(tmp_path):
+        access_point = common.build_access_point("cADpyr_L5TPC", recipes_path, **metadata)
+        pipeline = common.build_pipeline("cADpyr_L5TPC", recipes_path, **metadata)
+
+    assert access_point.final_path == pipeline.access_point.final_path
+    assert access_point.emodel_dir == pipeline.access_point.emodel_dir
+    assert get_checkpoint_path(access_point.emodel_metadata, seed=1) == get_checkpoint_path(
+        pipeline.access_point.emodel_metadata, seed=1
+    )

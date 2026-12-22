@@ -5,7 +5,7 @@ from pathlib import Path
 
 import click
 
-from bluepyemodel.cli.common import given_metadata
+from bluepyemodel.cli.common import build_access_point
 from bluepyemodel.cli.common import metadata_options
 
 L = logging.getLogger(__name__)
@@ -38,17 +38,12 @@ L = logging.getLogger(__name__)
 )
 def optimise(seed, emodel, workers, checkpoints_dir, recipes_path, convert_checkpoint, **metadata):
     """Run EModel optimisation."""
-    from bluepyemodel.access_point.local import LocalAccessPoint
     from bluepyemodel.optimisation import setup_and_run_optimisation
     from bluepyemodel.tools.conversion import pickle_to_hdf5
     from bluepyemodel.tools.multiprocessing import NestedPool
     from bluepyemodel.tools.utils import get_checkpoint_path
 
-    access_point = LocalAccessPoint(
-        emodel=emodel,
-        recipes_path=recipes_path,
-        **given_metadata(**metadata),
-    )
+    access_point = build_access_point(emodel, recipes_path, **metadata)
     with NestedPool(processes=workers) as pool:
         setup_and_run_optimisation(
             access_point,

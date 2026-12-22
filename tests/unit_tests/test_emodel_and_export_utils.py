@@ -202,3 +202,11 @@ def test_select_emodels_selects_best_and_filters_seed(emodels):
         )
         == []
     )
+
+
+def test_select_emodels_picks_the_best_of_the_selected(emodels):
+    """The best e-model is the best with the given seeds, not the best of all."""
+    assert select_emodels("model", emodels, seeds=[1]) == [emodels[0]]
+    emodels[1].passed_validation, emodels[0].passed_validation = False, True
+    assert select_emodels("model", emodels, only_validated=True) == [emodels[0]]
+    assert select_emodels("model", emodels, iteration="missing") == []

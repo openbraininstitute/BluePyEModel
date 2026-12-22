@@ -87,7 +87,7 @@ def configure_model(pipeline, morphology_name, morphology_path, morphology_forma
     click.echo(
         f"Model configuration with {len(configuration.mechanisms)} mechanisms and "
         f"{len(configuration.parameters)} parameters written to "
-        f"{pipeline.access_point.get_recipes()['params']}"
+        f"{pipeline.access_point.get_json_path('params')}"
     )
 
 
@@ -209,6 +209,9 @@ def summarize(pipeline):
 @pipeline_command
 def run(pipeline, seeds, force_extraction, export_format, no_plot):
     """Run the whole pipeline: extract, optimise, store, validate, plot and export.
+
+    Every seed is stored, validated and plotted. Only the best model is exported; use the
+    export command with --all-models to export the others.
 
     Extraction is skipped when the features file of the recipe already exists, unless
     --force-extraction is given. An optimisation whose checkpoint exists continues from its

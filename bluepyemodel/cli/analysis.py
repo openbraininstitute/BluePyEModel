@@ -6,7 +6,7 @@ from pathlib import Path
 
 import click
 
-from bluepyemodel.cli.common import given_metadata
+from bluepyemodel.cli.common import build_access_point
 from bluepyemodel.cli.common import metadata_options
 
 
@@ -87,18 +87,13 @@ def analyse(
     # fontTools is extremely noisy at INFO level
     logging.getLogger("fontTools").setLevel(logging.WARNING)
 
-    from bluepyemodel.access_point.local import LocalAccessPoint
     from bluepyemodel.emodel_pipeline.plotting import plot_models
     from bluepyemodel.export_emodel.export_emodel import export_emodels_sonata
     from bluepyemodel.optimisation import store_best_model
     from bluepyemodel.tools.create_em_json import create_em_json
     from bluepyemodel.tools.multiprocessing import NestedPool
 
-    access_point = LocalAccessPoint(
-        emodel=emodel,
-        recipes_path=recipes_path,
-        **given_metadata(**metadata),
-    )
+    access_point = build_access_point(emodel, recipes_path, **metadata)
     resolved_checkpoint = _resolve_checkpoint_path(
         access_point,
         seed,

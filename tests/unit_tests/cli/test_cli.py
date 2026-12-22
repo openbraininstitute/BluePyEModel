@@ -30,6 +30,15 @@ from bluepyemodel.cli.cli import main
 from bluepyemodel.cli.optimisation import optimise
 
 
+def assert_access_point_created(mocks, emodel, recipes_path):
+    mocks["local_access_point"].assert_called_once()
+    kwargs = mocks["local_access_point"].call_args.kwargs
+    assert kwargs["emodel"] == emodel
+    assert kwargs["recipes_path"] == Path(recipes_path)
+    # the same file as the other commands
+    assert kwargs["final_path"] == "final.json"
+
+
 def test_main_help(cli_runner):
     result = cli_runner.invoke(main, ["--help"])
 
@@ -199,10 +208,7 @@ def test_optimise_runs_optimisation(cli_runner, recipes_path, optimise_mocks):
     )
 
     assert result.exit_code == 0, result.output
-    optimise_mocks["local_access_point"].assert_called_once_with(
-        emodel="L5PC",
-        recipes_path=Path(recipes_path),
-    )
+    assert_access_point_created(optimise_mocks, "L5PC", recipes_path)
     optimise_mocks["nested_pool_cls"].assert_called_once_with(processes=None)
     optimise_mocks["setup_and_run"].assert_called_once_with(
         optimise_mocks["access_point"],
@@ -275,10 +281,7 @@ def test_optimise_command_direct(cli_runner, recipes_path, optimise_mocks):
     )
 
     assert result.exit_code == 0, result.output
-    optimise_mocks["local_access_point"].assert_called_once_with(
-        emodel="cADpyr_L5TPC",
-        recipes_path=Path(recipes_path),
-    )
+    assert_access_point_created(optimise_mocks, "cADpyr_L5TPC", recipes_path)
     optimise_mocks["nested_pool_cls"].assert_called_once_with(processes=None)
     optimise_mocks["setup_and_run"].assert_called_once_with(
         optimise_mocks["access_point"],
@@ -325,10 +328,7 @@ def test_analyse_runs_analysis_pipeline(cli_runner, recipes_path, analyse_mocks)
     )
 
     assert result.exit_code == 0, result.output
-    analyse_mocks["local_access_point"].assert_called_once_with(
-        emodel="L5PC",
-        recipes_path=Path(recipes_path),
-    )
+    assert_access_point_created(analyse_mocks, "L5PC", recipes_path)
     analyse_mocks["get_checkpoint_path"].assert_called_once()
     analyse_mocks["store_best_model"].assert_called_once_with(
         analyse_mocks["access_point"],
@@ -399,10 +399,7 @@ def test_analyse_command_direct(cli_runner, recipes_path, analyse_mocks):
     )
 
     assert result.exit_code == 0, result.output
-    analyse_mocks["local_access_point"].assert_called_once_with(
-        emodel="cADpyr_L5TPC",
-        recipes_path=Path(recipes_path),
-    )
+    assert_access_point_created(analyse_mocks, "cADpyr_L5TPC", recipes_path)
 
 
 def test_resolve_checkpoint_path_uses_explicit_path():

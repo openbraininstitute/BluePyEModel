@@ -127,3 +127,28 @@ def test_build_an_emodel_with_the_cli(workdir):
 
     result = invoke("summarize", *COMMON, *METADATA)
     assert EMODEL in result.output
+
+
+def test_seeds_and_iteration_tag(workdir):
+    """Export each of two seeds, for a run with an iteration tag."""
+    run_dir = workdir / "run" / "v1"
+    for name in ("config", "morphologies", "ephys_data"):
+        shutil.copytree(workdir / name, run_dir / name)
+    tag = ["--iteration-tag", "v1"]
+
+    result = invoke("run", *COMMON, *METADATA, *tag, "--seed", "1", "--seed", "2", "--no-plot")
+
+    assert (run_dir / "config" / "features" / "extracted.json").is_file()
+    # simplecell has no mechanisms directory: nothing to compile, and no error
+    assert "Traceback" not in result.output
+    final = json.loads((workdir / "final.json").read_text())
+    assert set(final) == {f"{EMODEL}__v1__1", f"{EMODEL}__v1__2"}
+
+    for seed in ("1", "2"):
+        for export_format in ("hoc", "sonata"):
+            output = f"{export_format}_{seed}"
+            invoke(
+                "export", *COMMON, *METADATA, *tag,
+                "--format", export_format, "--seed", seed, "--output-dir", output,
+            )  # fmt: skip
+            assert (workdir / output / "model.hoc").is_file()

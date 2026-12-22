@@ -103,21 +103,32 @@ def select_emodels(
     seeds=None,
     iteration=None,
 ):
-    if not emodels:
-        logger.warning("In export_emodels_nexus, no emodel for %s", emodel_name)
-        return []
+    """Select e-models by iteration, seeds and validation, and then the best of them.
 
+    Args:
+        emodel_name (str): name of the e-model, for the warnings.
+        emodels (list of EModel): e-models to select from.
+        only_validated (bool): only select the e-models that passed validation.
+        only_best (bool): only select the e-model with the lowest score, among those that match
+            the other criteria.
+        seeds (list of int): only select the e-models with these seeds.
+        iteration (str): only select the e-models with this iteration tag.
+
+    Returns:
+        list of EModel
+    """
     if iteration:
         emodels = [model for model in emodels if model.emodel_metadata.iteration == iteration]
 
-    if only_best:
-        emodels = [sorted(emodels, key=lambda x: x.fitness)[0]]
+    if not emodels:
+        logger.warning("No emodel to export for %s", emodel_name)
+        return []
 
     if seeds:
         emodels = [e for e in emodels if e.seed in seeds]
         if not emodels:
             logger.warning(
-                "In export_emodels_nexus, no emodel for %s and seeds %s",
+                "No emodel to export for %s and seeds %s",
                 emodel_name,
                 seeds,
             )
@@ -127,9 +138,12 @@ def select_emodels(
         emodels = [e for e in emodels if e.passed_validation]
         if not emodels:
             logger.warning(
-                "In export_emodels_nexus, no emodel for %s that passed validation",
+                "No emodel to export for %s that passed validation",
                 emodel_name,
             )
             return []
+
+    if only_best:
+        emodels = [min(emodels, key=lambda x: x.fitness)]
 
     return emodels
