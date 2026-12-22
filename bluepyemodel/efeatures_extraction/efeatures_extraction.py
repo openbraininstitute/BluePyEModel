@@ -25,7 +25,7 @@ import numpy
 
 from bluepyemodel.evaluation.fitness_calculator_configuration import FitnessCalculatorConfiguration
 from bluepyemodel.tools.search_pdfs import search_figure_efeatures
-from bluepyemodel.tools.utils import load_function_from_file
+from bluepyemodel.tools.utils import FunctionFromFile
 
 logger = logging.getLogger(__name__)
 
@@ -144,7 +144,7 @@ def define_extraction_reader_function(access_point):
 
     if isinstance(extraction_reader, list) and len(extraction_reader) == 2:
         file_path, function_name = extraction_reader
-        extraction_reader = load_function_from_file(file_path, function_name)
+        extraction_reader = FunctionFromFile(file_path, function_name)
 
     elif not callable(extraction_reader):
         raise TypeError("Extraction reader function is not callable nor a list of two strings")
