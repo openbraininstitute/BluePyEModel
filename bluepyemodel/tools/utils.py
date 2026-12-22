@@ -256,9 +256,12 @@ def are_same_protocol(name_a, name_b):
         ecodes.append(tmp_p[0])
         amps.append(tmp_p[1])
 
-    if ecodes[0] == ecodes[1] and numpy.isclose(amps[0], amps[1]):
-        return True
-    return False
+    if ecodes[0] != ecodes[1]:
+        return False
+    # some protocols have no amplitude, e.g. bAP or SpikeRec_all
+    if amps[0] is None or amps[1] is None:
+        return amps[0] is amps[1]
+    return bool(numpy.isclose(amps[0], amps[1]))
 
 
 def get_mapped_protocol_name(protocol_name, protocols_mapping):

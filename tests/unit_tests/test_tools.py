@@ -90,6 +90,10 @@ def test_are_same_protocol():
     assert not are_same_protocol(None, "APWaveform_140")
 
     # str case
+    assert are_same_protocol("bAP", "bAP")
+    assert are_same_protocol("SpikeRec_all", "SpikeRec_all")
+    assert not are_same_protocol("bAP", "SpikeRec_all")
+    assert not are_same_protocol("bAP", "bAP_100")
     assert not are_same_protocol("APWaveform_140", "IDRest_100")
     assert not are_same_protocol("APWaveform_140", "APWaveform_120")
     assert not are_same_protocol("APWaveform_140", "IDRest_140")
