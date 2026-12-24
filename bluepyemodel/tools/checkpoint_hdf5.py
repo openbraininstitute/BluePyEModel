@@ -59,7 +59,8 @@ class _Individual(list):
 class _GeneOnlyIndividual(list):
     """Lightweight individual for genealogy_history — only genes, no fitness.
 
-    Used by evolution_parameters_density which only does ind[param_index].
+    Used when the scores of an individual were not stored, as in files written before
+    the history scores were added.
     """
 
     def __init__(self, genes):
@@ -124,15 +125,27 @@ def _read_logbook_from_group(group):
     return _Logbook(data, header)
 
 
-def _read_history_from_group(group):
-    """Reconstruct a _History from an HDF5 group."""
+def _read_history_from_group(group, fitness_weights=None):
+    """Reconstruct a _History from an HDF5 group.
+
+    Individuals have a .fitness attribute only if their scores were stored.
+    """
     genes = group["genealogy_genes"][:]
     if genes.size == 0:
         return _History({})
 
+    fitness_values = None
+    if "genealogy_fitness_values" in group:
+        fitness_values = group["genealogy_fitness_values"][:]
+
     genealogy = {}
     for i in range(genes.shape[0]):
-        genealogy[i + 1] = _GeneOnlyIndividual(genes[i].tolist())
+        if fitness_values is None or np.isnan(fitness_values[i]).all():
+            genealogy[i + 1] = _GeneOnlyIndividual(genes[i].tolist())
+        else:
+            genealogy[i + 1] = _Individual(
+                genes[i].tolist(), fitness_values[i].tolist(), fitness_weights
+            )
     return _History(genealogy)
 
 
@@ -174,7 +187,7 @@ def read_checkpoint_h5(h5_path):
 
         history = _History({})
         if "history" in h5:
-            history = _read_history_from_group(h5["history"])
+            history = _read_history_from_group(h5["history"], fitness_weights)
 
     run = {
         "generation": generation,
@@ -248,7 +261,11 @@ def _write_logbook(group, logbook):
 
 
 def _write_history(group, history):
-    """Write genealogy_history genes to an HDF5 group."""
+    """Write genealogy_history genes and scores to an HDF5 group.
+
+    Scores are stored in single precision and compressed, as there is one per feature for
+    every individual evaluated. Individuals without scores get a row of NaN.
+    """
     gh = history.genealogy_history
     if not gh:
         group.create_dataset("genealogy_genes", data=np.empty((0, 0), dtype=np.float64))
@@ -261,6 +278,23 @@ def _write_history(group, history):
         genes[idx - 1] = list(gh[idx])
 
     group.create_dataset("genealogy_genes", data=genes)
+
+    scores = {}
+    for idx, ind in gh.items():
+        values = getattr(getattr(ind, "fitness", None), "values", ())
+        if len(values) > 0:
+            scores[idx] = values
+    if not scores:
+        return
+
+    n_objectives = len(next(iter(scores.values())))
+    fitness_values = np.full((n, n_objectives), np.nan, dtype=np.float32)
+    for idx, values in scores.items():
+        fitness_values[idx - 1] = values
+
+    group.create_dataset(
+        "genealogy_fitness_values", data=fitness_values, compression="gzip", shuffle=True
+    )
 
 
 def convert_checkpoint(pickle_path, output_path=None, optimizer_override=None):
