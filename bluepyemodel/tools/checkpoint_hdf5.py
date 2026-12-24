@@ -8,6 +8,7 @@ Also provides convert_checkpoint() for pickle → HDF5 conversion.
 """
 
 import logging
+import os
 import pickle
 import re
 from pathlib import Path
@@ -300,6 +301,9 @@ def _write_history(group, history):
 def convert_checkpoint(pickle_path, output_path=None, optimizer_override=None):
     """Convert a BluePyOpt pickle checkpoint to an HDF5 file.
 
+    The file is written under a temporary name and renamed once complete, so that an
+    interrupted conversion never leaves an incomplete file at output_path.
+
     Args:
         pickle_path (str): Path to the .pkl checkpoint file.
         output_path (str): Path for the output .h5 file (default: same name with .h5).
@@ -339,35 +343,41 @@ def convert_checkpoint(pickle_path, output_path=None, optimizer_override=None):
         np.array(sample_ind.fitness.weights, dtype=np.float64) if sample_ind else np.empty(0)
     )
 
-    with h5py.File(output_path, "w") as h5:
-        h5.attrs["content_type"] = "optimisation_summary"
-        h5.attrs["format_version"] = FORMAT_VERSION
-        h5.attrs["optimizer"] = optimizer
-        h5.attrs["generation"] = generation
-        h5.attrs["seed"] = seed
-        h5.attrs["n_params"] = n_params
-        h5.attrs["n_objectives"] = n_objectives
-        h5.attrs["fitness_weights"] = fitness_weights
-        h5.attrs["cma_active"] = cma_active
+    # the suffix must not be .h5, for the file not to be taken for a finished checkpoint
+    tmp_path = output_path.with_name(output_path.name + ".tmp")
+    try:
+        with h5py.File(tmp_path, "w") as h5:
+            h5.attrs["content_type"] = "optimisation_summary"
+            h5.attrs["format_version"] = FORMAT_VERSION
+            h5.attrs["optimizer"] = optimizer
+            h5.attrs["generation"] = generation
+            h5.attrs["seed"] = seed
+            h5.attrs["n_params"] = n_params
+            h5.attrs["n_objectives"] = n_objectives
+            h5.attrs["fitness_weights"] = fitness_weights
+            h5.attrs["cma_active"] = cma_active
 
-        dt = h5py.string_dtype(encoding="utf-8")
-        h5.create_dataset("param_names", data=param_names, dtype=dt)
+            dt = h5py.string_dtype(encoding="utf-8")
+            h5.create_dataset("param_names", data=param_names, dtype=dt)
 
-        hof_grp = h5.create_group("halloffame")
-        _write_individuals_group(hof_grp, halloffame)
+            hof_grp = h5.create_group("halloffame")
+            _write_individuals_group(hof_grp, halloffame)
 
-        pop_grp = h5.create_group("population")
-        _write_individuals_group(pop_grp, population)
+            pop_grp = h5.create_group("population")
+            _write_individuals_group(pop_grp, population)
 
-        if logbook is not None:
-            lb_grp = h5.create_group("logbook")
-            _write_logbook(lb_grp, logbook)
+            if logbook is not None:
+                lb_grp = h5.create_group("logbook")
+                _write_logbook(lb_grp, logbook)
 
-        hist_grp = h5.create_group("history")
-        if history is not None:
-            _write_history(hist_grp, history)
-        else:
-            hist_grp.create_dataset("genealogy_genes", data=np.empty((0, 0), dtype=np.float64))
+            hist_grp = h5.create_group("history")
+            if history is not None:
+                _write_history(hist_grp, history)
+            else:
+                hist_grp.create_dataset("genealogy_genes", data=np.empty((0, 0), dtype=np.float64))
+        os.replace(tmp_path, output_path)
+    finally:
+        tmp_path.unlink(missing_ok=True)
 
     logger.info(
         "Written: %s (optimizer=%s, generation=%d, seed=%d, n_params=%d, "

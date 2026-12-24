@@ -192,6 +192,30 @@ def test_read_history_without_stored_scores(tmp_path, ibea_checkpoint, populatio
     assert not hasattr(history[2], "fitness")
 
 
+@pytest.mark.parametrize("existing", [False, True])
+def test_failed_conversion_leaves_no_incomplete_file(
+    tmp_path, ibea_checkpoint, monkeypatch, existing
+):
+    """A conversion failing part way creates no file, and keeps a previous one intact."""
+    # the helper writes next to the given path: give it one inside tmp_path
+    pickle_path = _write_pickle_checkpoint(tmp_path / "checkpoint", ibea_checkpoint, seed=1)
+    h5_path = pickle_path.with_suffix(".h5")
+    if existing:
+        checkpoint_hdf5.convert_checkpoint(pickle_path)
+    before = h5_path.read_bytes() if existing else None
+
+    def fail(*_):
+        raise OSError("No space left on device")
+
+    # the history is written last, once the rest of the file is there
+    monkeypatch.setattr(checkpoint_hdf5, "_write_history", fail)
+    with pytest.raises(OSError, match="No space left"):
+        checkpoint_hdf5.convert_checkpoint(pickle_path)
+
+    assert (h5_path.read_bytes() if h5_path.exists() else None) == before
+    assert not list(tmp_path.glob("*.tmp"))
+
+
 def test_convert_checkpoint_with_explicit_output_path(tmp_path, ibea_checkpoint):
     pickle_path = _write_pickle_checkpoint(tmp_path, ibea_checkpoint, seed=1)
     output_path = tmp_path / "custom_name.h5"
