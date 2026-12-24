@@ -16,6 +16,7 @@ limitations under the License.
 
 import pickle
 
+import h5py
 import numpy as np
 import pytest
 
@@ -161,6 +162,60 @@ def test_convert_and_read_roundtrip_cma(tmp_path, cma_checkpoint):
     assert run["history"].genealogy_history == {}
 
 
+def test_history_scores_roundtrip(tmp_path, ibea_checkpoint, population):
+    """The scores of every scored individual of the history survive the conversion."""
+    ibea_checkpoint["history"] = _FakeHistory({1: population[0], 2: [0.5, 0.6], 3: population[1]})
+    pickle_path = _write_pickle_checkpoint(tmp_path, ibea_checkpoint, seed=1)
+
+    run, _ = checkpoint_hdf5.read_checkpoint_h5(checkpoint_hdf5.convert_checkpoint(pickle_path))
+
+    history = run["history"].genealogy_history
+    assert [list(history[i]) for i in (1, 2, 3)] == [[0.1, 0.2], [0.5, 0.6], [0.3, 0.4]]
+    assert history[1].fitness.values == pytest.approx((1.0, 2.0))
+    assert history[1].fitness.weights == (-1.0, -1.0)
+    assert history[3].fitness.values == pytest.approx((1.5, 2.5))
+    assert not hasattr(history[2], "fitness")
+
+
+def test_read_history_without_stored_scores(tmp_path, ibea_checkpoint, population):
+    """Files written before the history scores were added can still be read."""
+    ibea_checkpoint["history"] = _FakeHistory({1: population[0], 2: population[1]})
+    pickle_path = _write_pickle_checkpoint(tmp_path, ibea_checkpoint, seed=1)
+    h5_path = checkpoint_hdf5.convert_checkpoint(pickle_path)
+    with h5py.File(h5_path, "a") as h5:
+        del h5["history/genealogy_fitness_values"]
+
+    run, _ = checkpoint_hdf5.read_checkpoint_h5(h5_path)
+
+    history = run["history"].genealogy_history
+    assert list(history[2]) == [0.3, 0.4]
+    assert not hasattr(history[2], "fitness")
+
+
+@pytest.mark.parametrize("existing", [False, True])
+def test_failed_conversion_leaves_no_incomplete_file(
+    tmp_path, ibea_checkpoint, monkeypatch, existing
+):
+    """A conversion failing part way creates no file, and keeps a previous one intact."""
+    # the helper writes next to the given path: give it one inside tmp_path
+    pickle_path = _write_pickle_checkpoint(tmp_path / "checkpoint", ibea_checkpoint, seed=1)
+    h5_path = pickle_path.with_suffix(".h5")
+    if existing:
+        checkpoint_hdf5.convert_checkpoint(pickle_path)
+    before = h5_path.read_bytes() if existing else None
+
+    def fail(*_):
+        raise OSError("No space left on device")
+
+    # the history is written last, once the rest of the file is there
+    monkeypatch.setattr(checkpoint_hdf5, "_write_history", fail)
+    with pytest.raises(OSError, match="No space left"):
+        checkpoint_hdf5.convert_checkpoint(pickle_path)
+
+    assert (h5_path.read_bytes() if h5_path.exists() else None) == before
+    assert not list(tmp_path.glob("*.tmp"))
+
+
 def test_convert_checkpoint_with_explicit_output_path(tmp_path, ibea_checkpoint):
     pickle_path = _write_pickle_checkpoint(tmp_path, ibea_checkpoint, seed=1)
     output_path = tmp_path / "custom_name.h5"
@@ -233,8 +288,6 @@ def test_fitness_shim_empty_values_is_invalid():
 
 
 def test_history_read_from_group_empty(tmp_path):
-    import h5py
-
     h5_path = tmp_path / "empty_history.h5"
     with h5py.File(h5_path, "w") as h5:
         group = h5.create_group("history")
